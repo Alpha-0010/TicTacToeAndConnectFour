@@ -1,28 +1,5 @@
 """
 Self-play vs Curriculum comparison for TicTacToe DQN.
-
-Trains two DQN variants and evaluates both against DefaultOpponent:
-  1. Curriculum (baseline) — Random -> DefaultOpponent at ep 10k (same as main model)
-  2. Self-play              — Agent plays against a frozen copy of itself,
-                              updated every selfplay_update calls (default 5000,
-                              ≈1250 episodes — avoids moving-target instability).
-
-Answers the question: does self-play produce a stronger agent than
-curriculum learning for TicTacToe?
-
-Results are saved to results/selfplay_comparison.json.
-Plots are saved to plots/tictactoe_selfplay_curves.png and
-plots/tictactoe_selfplay_bar.png.
-
-Checkpointing / Resume
------------------------
-Re-run the same command to resume after interruption.
-
-Usage
------
-    python selfplay_comparison.py
-    python selfplay_comparison.py --episodes 50000 --seed 42
-    python selfplay_comparison.py --reset
 """
 import argparse
 import json

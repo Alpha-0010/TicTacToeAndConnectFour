@@ -1,21 +1,5 @@
 """
 Interactive demo: play against any agent or watch two agents play each other.
-
-Usage examples:
-    # Play against Minimax (TicTacToe)
-    python demo.py --game tictactoe --agent minimax --human-player 1
-
-    # Watch Minimax+AB vs DefaultOpponent (Connect4)
-    python demo.py --game connect4 --agent1 minimax_ab --agent2 default --watch
-
-    # Play against trained DQN (Connect4)
-    python demo.py --game connect4 --agent dqn --human-player 2
-
-    # Play against trained Q-learning (TicTacToe)
-    python demo.py --game tictactoe --agent qlearning --human-player 1
-
-    # Watch Q-learning vs Minimax+AB (TicTacToe)
-    python demo.py --game tictactoe --agent1 qlearning --agent2 minimax_ab --watch --delay 0.5
 """
 import argparse
 import os

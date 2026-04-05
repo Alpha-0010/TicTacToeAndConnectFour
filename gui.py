@@ -1,17 +1,4 @@
 # -*- coding: utf-8 -*-
-"""
-TicTacToe & Connect4  —  Interactive Tkinter GUI
-=================================================
-Run:  python gui.py
-
-Controls
---------
-  Human vs Human  : click a cell (TTT) or a column (C4) on your turn
-  Human vs AI     : click to make your move; AI responds automatically
-  AI vs AI        : adjust "AI Delay" and press New Game to watch
-  F11 / Escape    : toggle fullscreen
-"""
-
 import os
 import sys
 import threading

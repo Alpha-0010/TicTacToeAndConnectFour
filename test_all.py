@@ -56,7 +56,6 @@ check("Player 1 wins top row",  g.done and g.winner == 1)
 
 # Simulate a draw
 g.reset()
-# X O X / X X O / O X O  — a known draw sequence
 for m in [0, 1, 2, 4, 3, 5, 7, 6, 8]:
     if not g.done:
         g.make_move(m)
@@ -95,12 +94,11 @@ g4.undo_move()
 check("C4 undo restores cell",    g4.board[5][3] == 0)
 check("C4 undo restores player",  g4.current_player == 1)
 
-# Fill column 0 — should become invalid
+
 g4.reset()
 for _ in range(6):
     g4.make_move(0) if 0 in g4.get_valid_moves() else None
     if g4.done: g4.reset(); [g4.make_move(0) for _ in range(6) if 0 in g4.get_valid_moves() and not g4.done]
-# Trick: just fill col 0 manually
 g4.reset()
 for i in range(6):
     g4.board[i][0] = 1
@@ -122,7 +120,7 @@ g4.reset()
 for row in range(4):
     g4.board[5-row][0] = 2
 g4.move_count = 4
-g4.current_player = 2   # _check_terminal uses current_player to assign winner
+g4.current_player = 2 
 g4._check_terminal(2, 0)
 check("C4 vertical win detected", g4.done and g4.winner == 2)
 
@@ -155,11 +153,7 @@ g = TicTacToe()
 mm    = MinimaxAgent(use_alpha_beta=False, max_depth=None)
 mm_ab = MinimaxAgent(use_alpha_beta=True,  max_depth=None)
 
-# Minimax must block a winning move.
-# Board: X X . / O O X / X . O  (7 pieces, 2 empty: cells 2 and 7)
-# P1 threatens row 0 at cell 2. If P2 plays cell 7, P1 plays cell 2 and wins.
-# If P2 blocks at cell 2, only cell 7 remains → board fills → draw.
-# So cell 2 is strictly better (draw vs loss).
+
 g.reset()
 for i, v in enumerate([1,1,0,2,2,1,1,0,2]):
     g.board[i] = v
@@ -170,10 +164,7 @@ check("Minimax blocks win at cell 2", action == 2)
 action_ab = mm_ab.select_action(g, 2)
 check("Minimax+AB blocks win at cell 2", action_ab == 2)
 
-# Minimax must take a winning move.
-# Board: O O . / X X O / X . X  (7 pieces, 2 empty: cells 2 and 7)
-# P2 wins at cell 2 (row 0: 0,1,2 all P2). If P2 plays cell 7 instead,
-# P1 plays cell 2 and wins via diagonal (2,4,6).
+
 g.reset()
 for i, v in enumerate([2,2,0,1,1,2,1,0,1]):
     g.board[i] = v
@@ -451,7 +442,7 @@ if os.path.exists("models/dqn_tictactoe.pt"):
           s["agent1_win_rate"] > 0.0, f"W={s['agent1_win_rate']:.3f}")
 
 # ============================================================
-# 9. TRAINING SMOKE TEST (short)
+# 9. TRAINING SMOKE TEST
 # ============================================================
 section("9. Training — smoke test (500 episodes each)")
 
@@ -551,7 +542,7 @@ check("Minimax vs Minimax always draws (10 games)",
       draws == 10, f"draws={draws} p1_wins={wins_p1} p2_wins={wins_p2}")
 
 # ============================================================
-# 13. GUI LAUNCH (headless check)
+# 13. GUI LAUNCH
 # ============================================================
 section("13. GUI — import and instantiation check")
 
@@ -795,7 +786,7 @@ check("CNN forward shape (8,7)", out.shape == (8, 7), f"got {tuple(out.shape)}")
 _x1 = torch.zeros(1, 42)
 with torch.no_grad():
     _q = cnn(_x1)
-    # Compute V(s) via the feature pipeline (same as CNN forward)
+    # Compute V(s) via the feature pipeline
     _board = _x1.view(1, 1, 6, 7)
     _own   = (_board > 0.5).float()
     _opp   = (_board < -0.5).float()

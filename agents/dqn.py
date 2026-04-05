@@ -1,24 +1,5 @@
 """
-Deep Q-Network (DQN) agent with seven improvements over the vanilla baseline.
-
-Improvements (all enabled by default):
-  Double DQN        — policy net selects the action, target net evaluates it;
-                      reduces Q-value overestimation bias (van Hasselt et al. 2016).
-  Dueling network   — separate value V(s) and advantage A(s,a) streams;
-                      Q(s,a) = V(s) + A(s,a) − mean_a'[A(s,a')].
-  Huber loss        — smooth-L1 (SmoothL1Loss) is robust to large TD-error
-                      outliers that distort MSE gradients.
-  Soft target update — Polyak averaging every gradient step (τ≈0.005) instead
-                       of hard copies every N steps; smoother training curves.
-  Vectorised masking — illegal-action masking via tensor indexing; no inner
-                       Python loop over each sample in the batch.
-  Prioritised Replay — transitions sampled ∝ |TD-error|^α with IS-weight
-                       correction; focuses learning on informative transitions.
-  N-step returns     — multi-step TD target reduces variance and propagates
-                       rewards faster through the value function (Sutton 1988).
-                       Target: G_t^{(n)} + γ^n · Q(s_{t+n}) · (1 − done)
-                       where G_t^{(n)} = Σ_{k=0}^{n-1} γ^k · r_{t+k}.
-                       n=1 recovers standard 1-step DQN (default preserved).
+Deep Q-Network (DQN) agent with seven improvements over the baseline.
 """
 import os
 import random
@@ -60,16 +41,6 @@ class DQNetwork(nn.Module):
 class DuelingDQNetwork(nn.Module):
     """
     Dueling Q-network architecture (MLP backbone).
-
-    A shared backbone feeds two independent heads:
-      • Value stream      V(s)    → scalar
-      • Advantage stream  A(s,a)  → one value per action
-
-    Combination: Q(s,a) = V(s) + A(s,a) − mean_{a'}[A(s,a')]
-
-    This lets the network learn how good a state is independently of
-    individual action advantages, improving stability especially in states
-    where the choice of action doesn't matter much.
     """
 
     def __init__(
@@ -112,26 +83,6 @@ class DuelingDQNetwork(nn.Module):
 class CnnDuelingQNetwork(nn.Module):
     """
     Convolutional Dueling Q-network for grid-based board games.
-
-    Treats the flat state vector as a 2-D board and builds three binary
-    input channels:
-      • channel 0 — own pieces   (cells where state == +1)
-      • channel 1 — opponent     (cells where state == -1)
-      • channel 2 — empty cells  (cells where state ==  0)
-
-    Three conv layers (kernel 3×3, same-padding) preserve the spatial
-    dimensions, then two independent FC heads produce V(s) and A(s,a)
-    for the Dueling combination Q = V + A − mean(A).
-
-    Spatial feature extraction lets the network learn patterns such as
-    "three in a row" or "blocking a diagonal" directly from the board
-    layout, which a flat MLP cannot do efficiently.
-
-    Args:
-        board_shape:  (rows, cols) of the game board.
-        action_size:  Number of legal actions.
-        n_filters:    Number of filters in each conv layer (default 64).
-        hidden_size:  Width of the FC heads (default 256).
     """
 
     def __init__(
@@ -185,10 +136,6 @@ class CnnDuelingQNetwork(nn.Module):
 class CnnQNetwork(nn.Module):
     """
     Convolutional Q-network without the Dueling decomposition.
-
-    Same 3-channel spatial encoding and conv backbone as CnnDuelingQNetwork,
-    but uses a single flat FC head that outputs Q(s,a) directly.
-    Used in ablation studies to isolate the contribution of the Dueling stream.
     """
 
     def __init__(
@@ -263,11 +210,6 @@ class ReplayBuffer:
 class _SumTree:
     """
     Binary sum-tree: O(log N) priority updates and stratified sampling.
-
-    Layout (capacity=4 example, 7 nodes total):
-      internal nodes: indices 0, 1, 2
-      leaf nodes:     indices 3, 4, 5, 6
-    Each internal node holds the sum of its subtree.
     """
 
     def __init__(self, capacity: int):
@@ -328,11 +270,6 @@ class _SumTree:
 class PrioritizedReplayBuffer:
     """
     Prioritized Experience Replay (PER).
-
-    Transitions sampled ∝ |TD-error + ε|^α.
-    Returns importance-sampling weights w_i = (N·P_i)^{-β} / max_j(w_j)
-    to correct for the non-uniform sampling bias.
-    β is annealed externally (passed to `sample`).
     """
 
     def __init__(
@@ -361,11 +298,6 @@ class PrioritizedReplayBuffer:
     def sample(self, batch_size: int, beta: float = 0.4):
         """
         Stratified sampling across batch_size equal segments of [0, total].
-
-        Returns:
-            batch       — list of (s, a, r, s', done, valid_next) tuples
-            leaf_indices — list of tree leaf indices (needed for priority update)
-            is_weights   — float32 array shape (batch_size,) for loss scaling
         """
         batch, leaf_indices, weights = [], [], []
         total = self.tree.total
@@ -404,10 +336,6 @@ class PrioritizedReplayBuffer:
 class DQNAgent:
     """
     DQN agent.  All six improvements are enabled by default.
-
-    Backward-compatible: `load()` silently falls back to random weights when
-    the checkpoint architecture (e.g. vanilla DQNetwork) doesn't match the
-    current agent (e.g. DuelingDQNetwork).  Retrain to get full benefit.
     """
 
     def __init__(
@@ -542,9 +470,6 @@ class DQNAgent:
     def _push_nstep(self, start: int) -> None:
         """
         Push the transition at `start` index in _nstep_buf with its n-step return.
-
-        G = Σ_{k=0}^{len-start-1} γ^k * r_{start+k}
-        Bootstrap from the last buffered transition's next_state.
         """
         buf = self._nstep_buf[start:]
         if not buf:
@@ -567,17 +492,7 @@ class DQNAgent:
         done: bool,
         valid_next_moves: List[int],
     ) -> None:
-        """
-        Buffer this transition; push n-step compressed transitions to replay.
 
-        When n_step == 1, this reduces to a direct push (original behaviour).
-        When n_step > 1:
-          - Accumulate transitions in _nstep_buf.
-          - Each time the buffer reaches n_step entries, push the oldest entry
-            with its n-step return to the main replay buffer.
-          - On episode end (done=True), flush all remaining buffered entries
-            with their partial n-step returns.
-        """
         if self.n_step == 1:
             self.replay_buffer.push(state, action, reward, next_state, done, valid_next_moves)
             return
@@ -598,8 +513,6 @@ class DQNAgent:
     def replay(self) -> Optional[float]:
         """
         Sample a mini-batch and perform one gradient update.
-
-        Returns TD loss for this update, or None if buffer is not yet full enough.
         """
         if len(self.replay_buffer) < self.min_buffer_size:
             return None
@@ -679,13 +592,6 @@ class DQNAgent:
             self.target_net.load_state_dict(self.policy_net.state_dict())
 
         # ---- Epsilon decay (per gradient step) -------------------------
-        # Decay is applied every replay() call (i.e. every gradient step)
-        # rather than every episode.  The effective per-episode decay is
-        # approximately epsilon_decay^(avg_grad_steps_per_episode).
-        # With replay_freq=4 and ~10 steps/episode, that is ~2.5 gradient
-        # steps/episode, giving a per-episode factor of ≈ epsilon_decay^2.5.
-        # This is intentional: tying exploration to learning progress means
-        # epsilon falls as the buffer fills and updates become useful.
         if self.epsilon > self.epsilon_min:
             self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
 

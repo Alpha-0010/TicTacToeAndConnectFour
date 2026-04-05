@@ -1,56 +1,5 @@
 """
 Empirical DQN ablation study.
-
-Trains five DQN variants that differ by exactly one removed component from
-the full architecture, holding all other hyperparameters constant:
-
-  Full              — Double DQN + Dueling + PER + Soft-tau update  (all on)
-  No Double DQN     — standard single-network target; reintroduces Q-value
-                      overestimation bias (van Hasselt et al. 2016)
-  No Dueling        — flat shared Q-network; loses the V/A decomposition
-                      that helps in states where action choice doesn't matter
-  No PER            — uniform replay buffer; loses the priority-weighted
-                      sampling that focuses learning on informative transitions
-  No Soft Update    — hard target-network copy every N steps instead of
-                      Polyak averaging; produces less stable training curves
-
-All variants use identical hyperparameters and random seeds so differences
-in learning curves are attributable solely to the ablated component.
-
-Results are saved to results/ablation_<game>.json.
-Learning-curve and final-bar plots are saved to plots/.
-Summary table includes two-proportion z-tests vs the Full baseline.
-
-Checkpointing / Resume
-----------------------
-Progress is saved after every evaluation checkpoint within each variant,
-and after each variant completes.  To resume after interruption (Ctrl-C,
-disconnect, crash), simply re-run the exact same command.
-
-Checkpoint files (auto-created, safe to delete after completion):
-  models/ablation_ckpt_<game>_<variant>.pt       — agent weights mid-variant
-  results/ablation_partial_<game>_<variant>.json  — partial history mid-variant
-  results/ablation_partial_<game>.json            — completed variants so far
-
-Usage
------
-    # TicTacToe (fast; ~20 min for all 5 variants at 20k episodes)
-    python ablation.py --game tictactoe --episodes 20000
-
-    # Connect4 (slower; ~90 min for all 5 variants at 20k episodes)
-    python ablation.py --game connect4 --episodes 20000
-
-    # Both games
-    python ablation.py --game all --episodes 20000
-
-    # Quick smoke-test (verify the script runs end-to-end)
-    python ablation.py --game tictactoe --episodes 5000 --eval-every 1000
-
-    # Resume after interruption — just re-run the same command:
-    python ablation.py --game connect4 --episodes 20000
-
-    # Start fresh, ignoring existing checkpoints:
-    python ablation.py --game connect4 --episodes 20000 --reset
 """
 import argparse
 import json
@@ -69,9 +18,7 @@ from agents.default_opponent import DefaultOpponent, RandomAgent
 from utils.training import train_episode_dqn
 from utils.evaluation import evaluate_agents, _two_proportion_z_test
 
-# ---------------------------------------------------------------------------
-# Try importing matplotlib; plots are skipped gracefully if not available
-# ---------------------------------------------------------------------------
+
 try:
     import matplotlib
     matplotlib.use("Agg")
@@ -151,14 +98,6 @@ def train_variant(
 ) -> dict:
     """
     Train one DQN variant and return its history dict, with checkpoint/resume.
-
-    Saves agent weights and partial history after every evaluation checkpoint.
-    Re-running with the same arguments resumes from the last saved point.
-
-    Returns
-    -------
-    dict with keys: checkpoints, win_rates, draw_rates, loss_rates,
-                    avg_losses, eval_wins, final_win_rate, training_time_s
     """
     np.random.seed(seed)
     import random as _random; _random.seed(seed)
@@ -432,7 +371,7 @@ def run_ablation(
     all_histories = {}
     partial_path = _abl_partial_all(game_name)
 
-    # Load any already-completed variants
+    
     if os.path.exists(partial_path):
         with open(partial_path) as f:
             all_histories = json.load(f)

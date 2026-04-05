@@ -1,19 +1,5 @@
 """
 Minimax scalability test for Connect4.
-
-Runs full-depth minimax (with and without alpha-beta pruning) on the initial
-Connect4 board position and reports:
-  - Nodes visited within the time budget
-  - Time taken (or "timed out" if budget exceeded)
-  - Comparison between plain minimax and alpha-beta pruning
-
-This demonstrates that full-depth minimax is intractable for Connect4 and
-motivates the use of depth-limited search (depth=5) with a heuristic.
-
-Usage:
-    python scalability_test.py --timeout 1800    # 30 minutes per variant
-    python scalability_test.py --timeout 60      # quick 60-second test
-    python scalability_test.py --depths 1 2 3 4 5 6  # depth-limited comparison
 """
 import argparse
 import json
@@ -40,11 +26,6 @@ def run_minimax_timed(
 ) -> dict:
     """
     Run minimax on the initial Connect4 position within a time budget.
-
-    The MinimaxAgent's built-in timeout mechanism raises _TimeoutException
-    internally when the budget is exceeded, so the thread terminates cleanly.
-
-    Returns dict with: nodes_visited, elapsed_seconds, timed_out, move.
     """
     game = Connect4()
     agent = MinimaxAgent(

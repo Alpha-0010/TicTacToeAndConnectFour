@@ -1,29 +1,6 @@
 """
 Reward shaping ablation: compare DQN with and without potential-based
-reward shaping (Ng et al. 1999) on Connect4.
-
-Note: TicTacToe is excluded because its heuristic_score always returns 0,
-making reward shaping a provable no-op on that game (documented in
-utils/training.py).  Connect4 is the meaningful test case.
-
-The shaping bonus is:
-    F(s, a, s') = SHAPING_SCALE * (gamma * Phi(s') - Phi(s))
-where Phi = heuristic_score(agent_player).
-
-Results are saved to results/reward_shaping_comparison.json.
-Plots are saved to plots/connect4_shaping_curves.png and
-plots/connect4_shaping_bar.png.
-
-Checkpointing / Resume
------------------------
-Progress is saved after every evaluation checkpoint.  Re-run the same
-command to resume after interruption.
-
-Usage
------
-    python reward_shaping_comparison.py
-    python reward_shaping_comparison.py --episodes 50000 --seed 42
-    python reward_shaping_comparison.py --reset    # clear checkpoints
+reward shaping on Connect4.
 """
 import argparse
 import json

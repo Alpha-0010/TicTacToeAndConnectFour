@@ -1,0 +1,77 @@
+{
+  "mlp_vs_default": {
+    "agent1_name": "MLP DQN",
+    "agent2_name": "DefaultOpponent",
+    "agent1_wins": 110,
+    "agent2_wins": 87,
+    "draws": 3,
+    "total_games": 200,
+    "agent1_win_rate": 0.55,
+    "agent2_win_rate": 0.435,
+    "draw_rate": 0.015,
+    "agent1_win_ci95": [
+      0.48075488574571107,
+      0.6173605136624569
+    ],
+    "agent2_win_ci95": [
+      0.368156071588974,
+      0.5042939091804078
+    ],
+    "draw_ci95": [
+      0.005114145184492387,
+      0.043166480556278884
+    ],
+    "avg_game_length": 19.795,
+    "std_game_length": 10.431345790452927
+  },
+  "cnn_vs_default": {
+    "agent1_name": "CNN DQN",
+    "agent2_name": "DefaultOpponent",
+    "agent1_wins": 134,
+    "agent2_wins": 63,
+    "draws": 3,
+    "total_games": 200,
+    "agent1_win_rate": 0.67,
+    "agent2_win_rate": 0.315,
+    "draw_rate": 0.015,
+    "agent1_win_ci95": [
+      0.602165564130804,
+      0.7314267938569671
+    ],
+    "agent2_win_ci95": [
+      0.25462218077944276,
+      0.38235084141033604
+    ],
+    "draw_ci95": [
+      0.005114145184492387,
+      0.043166480556278884
+    ],
+    "avg_game_length": 21.65,
+    "std_game_length": 7.617578355356773
+  },
+  "head_to_head": {
+    "agent1_name": "MLP DQN",
+    "agent2_name": "CNN DQN",
+    "agent1_wins": 100,
+    "agent2_wins": 100,
+    "draws": 0,
+    "total_games": 200,
+    "agent1_win_rate": 0.5,
+    "agent2_win_rate": 0.5,
+    "draw_rate": 0.0,
+    "agent1_win_ci95": [
+      0.43135962209034523,
+      0.5686403779096548
+    ],
+    "agent2_win_ci95": [
+      0.43135962209034523,
+      0.5686403779096548
+    ],
+    "draw_ci95": [
+      0.0,
+      0.018846005918320894
+    ],
+    "avg_game_length": 28.0,
+    "std_game_length": 4.0
+  }
+}

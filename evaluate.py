@@ -1,23 +1,5 @@
 """
 Master evaluation script: compare all algorithms and generate plots.
-
-Runs comprehensive head-to-head comparisons for both games and saves:
-  - results/eval_tictactoe.json
-  - results/eval_connect4.json
-  - plots/  (multiple .png files)
-
-Usage:
-    # Evaluate all algorithms on both games (requires trained RL models)
-    python evaluate.py --games all --n-games 500
-
-    # TicTacToe only
-    python evaluate.py --games tictactoe --n-games 1000
-
-    # Connect4 only (slower)
-    python evaluate.py --games connect4 --n-games 200
-
-    # Quick smoke-test (no RL models needed, minimax + default opponent only)
-    python evaluate.py --games all --n-games 100 --no-rl
 """
 import argparse
 import json
@@ -39,7 +21,7 @@ from agents.dqn import DQNAgent
 from agents.default_opponent import DefaultOpponent, RandomAgent
 from utils.evaluation import evaluate_agents, round_robin, compute_elo, _two_proportion_z_test
 
-# Try to import matplotlib; gracefully degrade if not installed
+
 try:
     import matplotlib
     matplotlib.use("Agg")
@@ -166,13 +148,6 @@ def build_agents(
 ) -> Dict[str, object]:
     """
     Instantiate all agents for a given game.
-    RL agents are loaded from disk if load_rl=True and models exist.
-
-    Args:
-        include_slow_minimax: When True, also include plain Minimax (no
-            alpha-beta) for Connect4.  This is VERY slow (~8s/game at
-            depth 6) and should only be used for explicit ablation studies.
-            Default False keeps the standard evaluation fast.
     """
     agents = {}
 
@@ -209,8 +184,6 @@ def build_agents(
                 print(f"  [WARN] {path} not found — skipping DQN")
 
     else:  # connect4
-        # Plain Minimax at depth 6 is extremely slow without pruning (~8s/game).
-        # It is omitted by default; use --full-minimax to include it as an ablation.
         if include_slow_minimax:
             agents["Minimax(d=6)"] = MinimaxAgent(use_alpha_beta=False, max_depth=6,
                                                   use_transposition_table=True)
@@ -263,9 +236,6 @@ def build_agents(
 def _print_feature_table(agents: Dict[str, object]) -> None:
     """
     Print a feature-comparison table for RL agents.
-
-    Shows which algorithmic improvements each RL agent uses, providing
-    a compact ablation summary without requiring separate retraining runs.
     """
     from agents.dqn import DQNAgent
     from agents.qlearning import QLearningAgent

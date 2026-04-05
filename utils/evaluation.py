@@ -1,24 +1,5 @@
 """
 Head-to-head evaluation utilities.
-
-`evaluate_agents` plays N games between two agents, alternating which agent
-goes first (to cancel out first-mover advantage), and returns comprehensive
-statistics suitable for report tables and matplotlib plots.
-
-All win/draw/loss rates are reported with 95% Wilson score confidence
-intervals (Newcombe 1998), which are more accurate than the normal
-approximation near 0 and 1.
-
-Statistical testing
--------------------
-`_two_proportion_z_test` performs a two-sided z-test on two independent
-proportions (e.g. win rates of two agents) under H0: p1 == p2.
-The pooled proportion is used as the SE estimate, which is standard when
-testing equality (Fleiss et al. 2003).
-
-`compute_elo` derives Elo ratings from round-robin results using the
-standard 400-point scale formula (Elo 1978).  Iterative convergence over
-100 passes ensures stable ratings independent of matchup ordering.
 """
 import math
 from typing import Callable, Dict, Optional, Tuple, Type
@@ -38,17 +19,6 @@ def _norm_cdf(z: float) -> float:
 def _wilson_ci(successes: int, n: int, z: float = 1.96) -> Tuple[float, float]:
     """
     Wilson score 95% confidence interval for a proportion.
-
-    More accurate than the Wald (normal approximation) interval near
-    p = 0 and p = 1, and is never outside [0, 1].
-
-    Args:
-        successes: Number of successes.
-        n:         Total trials.
-        z:         Z-score for desired confidence level (1.96 → 95%).
-
-    Returns:
-        (lower, upper) bounds, both in [0, 1].
     """
     if n == 0:
         return (0.0, 1.0)
@@ -63,17 +33,6 @@ def _wilson_ci(successes: int, n: int, z: float = 1.96) -> Tuple[float, float]:
 def _two_proportion_z_test(k1: int, n1: int, k2: int, n2: int) -> Tuple[float, float]:
     """
     Two-proportion z-test for H0: p1 == p2 (two-tailed).
-
-    Uses the pooled proportion under H0 as the standard-error estimate,
-    which is the standard approach when testing equality of two proportions
-    (Fleiss, Levin & Paik 2003).
-
-    Args:
-        k1, n1: Successes and trials for group 1.
-        k2, n2: Successes and trials for group 2.
-
-    Returns:
-        (z_statistic, p_value) — p < 0.05 rejects H0 at the 5% level.
     """
     if n1 == 0 or n2 == 0:
         return (0.0, 1.0)
@@ -96,23 +55,6 @@ def compute_elo(
 ) -> Dict[str, float]:
     """
     Compute Elo ratings from round-robin pairwise results.
-
-    Each matchup is treated as a single fractional game where the score
-    S_A = win_rate + 0.5 * draw_rate.  Ratings are updated iteratively
-    for `n_iter` passes to achieve convergence regardless of matchup order.
-
-    Args:
-        round_robin_results: Dict from round_robin(), keyed (name1, name2).
-        k:       K-factor (32 = standard chess club; higher = faster movement).
-        initial: Starting rating for all agents (1500 = FIDE convention).
-        n_iter:  Convergence passes (100 is sufficient for <8 agents).
-
-    Returns:
-        Dict mapping agent_name -> Elo rating, sorted descending.
-
-    References:
-        Elo, A. E. (1978). The Rating of Chess Players, Past and Present.
-        Arco Publishing.
     """
     names: set = set()
     for n1, n2 in round_robin_results:
@@ -197,21 +139,6 @@ def evaluate_agents(
 ) -> Dict:
     """
     Evaluate two agents over `n_games`, alternating first-mover to remove bias.
-
-    Half the games are played with agent1 as player 1, half with agent1 as
-    player 2.  All results are reported from agent1's perspective.
-
-    Args:
-        game_factory: Class (not instance) used to create fresh games.
-        agent1:       Agent being evaluated.
-        agent2:       Baseline opponent.
-        n_games:      Total number of games (even number recommended).
-        agent1_name:  Label used in result dict.
-        agent2_name:  Label used in result dict.
-        verbose:      Print boards during play.
-
-    Returns:
-        Dict with win/draw/loss rates, game lengths, and raw counts.
     """
     agent1_wins = 0
     agent2_wins = 0
@@ -267,15 +194,6 @@ def round_robin(
 ) -> Dict:
     """
     Run a full round-robin tournament between all agent pairs.
-
-    Args:
-        game_factory: Class for creating games.
-        agents:       Dict mapping name -> agent instance.
-        n_games:      Games per matchup.
-        verbose:      Print progress.
-
-    Returns:
-        Dict mapping (name1, name2) -> evaluate_agents result dict.
     """
     names = list(agents.keys())
     results = {}

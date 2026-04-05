@@ -3,35 +3,6 @@ Multi-seed evaluation for DQN on TicTacToe and Connect4.
 
 Trains DQN with N_SEEDS different random seeds and reports mean ± std
 win rate across seeds, providing statistically robust conclusions.
-
-This addresses the single-seed limitation of the main evaluation — with
-multiple seeds, results are not confounded by lucky/unlucky weight
-initialisation or experience sampling.
-
-Results are saved to results/multi_seed_<game>.json.
-Plots are saved to plots/<game>_multi_seed.png.
-
-Checkpointing / Resume
------------------------
-Each seed's model and history is checkpointed after every eval interval.
-Re-run the same command to resume after interruption.
-
-Usage
------
-    # TicTacToe (3 seeds, ~15 min on GPU)
-    python multi_seed_eval.py --game tictactoe --seeds 3
-
-    # Connect4 (3 seeds, ~1.5 hours on GPU)
-    python multi_seed_eval.py --game connect4 --seeds 3
-
-    # Both games
-    python multi_seed_eval.py --game all --seeds 3
-
-    # Resume after interruption:
-    python multi_seed_eval.py --game tictactoe --seeds 3
-
-    # Start fresh:
-    python multi_seed_eval.py --game tictactoe --seeds 3 --reset
 """
 import argparse
 import json
@@ -242,7 +213,6 @@ def _plot_multi_seed(game_name, all_seed_histories, save_path):
     if not HAS_MPL or not all_seed_histories:
         return
 
-    # Align checkpoints (use first seed's checkpoints as reference)
     ref_ckpts = all_seed_histories[0]["checkpoints"]
     win_matrix = []
     for h in all_seed_histories:

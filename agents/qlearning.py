@@ -1,40 +1,5 @@
 """
 Tabular Q-learning agent.
-
-State representation: board from the current agent's perspective,
-normalized so own pieces = 1, opponent pieces = -1, empty = 0.
-This perspective-invariant encoding allows the same Q-table to be
-used regardless of whether the agent is player 1 or player 2.
-
-Q-table: Python defaultdict mapping state_key (tuple) -> np.ndarray
-of shape (n_actions,). Only states that have been visited are stored,
-making memory usage proportional to experience rather than state-space size.
-
-Scalability analysis and known limitations
-------------------------------------------
-Tabular Q-learning converges to the true Q* only when every (state, action)
-pair is visited infinitely often (GLIE conditions, Watkins & Dayan 1992).
-This is feasible for small games:
-
-  TicTacToe:  ~5,478 unique reachable states × 9 actions ≈ 49 k entries.
-              Tractable; the agent reliably converges within 100 k episodes.
-
-  Connect4:   Reachable states ≈ 4.5 × 10^12 (Tromp 2008).  Even with
-              500 k episodes × ~20 moves ≈ 10 M transitions, Q-table
-              coverage is < 0.001 % of the state space.  The agent cannot
-              converge and plays near-randomly.
-
-This is EXPECTED and documented behaviour.  The tabular agent is included
-for completeness and as a baseline; it is not competitive on Connect4.
-The correct approach for large-state games is function approximation —
-DQN is implemented separately in agents/dqn.py and uses the full
-Double-Dueling-PER stack with an optional CNN backbone.
-
-If stronger tabular-style learning on Connect4 is desired, the natural
-extension is linear function approximation:
-  Q(s, a) ≈ w^T φ(s, a)
-where φ(s, a) is the feature vector returned by the Connect4 heuristic
-evaluated after action a.  This is left as a known future improvement.
 """
 import os
 import pickle
@@ -48,10 +13,6 @@ import numpy as np
 class QLearningAgent:
     """
     Tabular Q-learning agent for board games.
-
-    Update rule:
-        Q(s, a) <- Q(s, a) + alpha * [r + gamma * max_{a'} Q(s', a') - Q(s, a)]
-    where the max is taken only over legal next actions.
     """
 
     def __init__(
@@ -96,14 +57,6 @@ class QLearningAgent:
     ) -> int:
         """
         Epsilon-greedy action selection.
-
-        Args:
-            game:     Current game state.
-            player:   This agent's player ID.
-            training: If True, apply epsilon-greedy exploration; else greedy.
-
-        Returns:
-            Selected legal action.
         """
         valid_moves = game.get_valid_moves()
 
@@ -135,15 +88,6 @@ class QLearningAgent:
     ) -> None:
         """
         Perform one Q-learning update step.
-
-        Args:
-            state_key:       Perspective-normalized state before action.
-            action:          Action taken.
-            reward:          Observed reward (+1 win, -1 loss, 0 otherwise).
-            next_state_key:  Perspective-normalized state after both agent and
-                             opponent have moved.
-            done:            Whether the episode ended.
-            valid_next_moves: Legal moves from next_state (needed for masked max).
         """
         current_q = self.q_table[state_key][action]
 
@@ -200,10 +144,6 @@ class QLearningAgent:
     def state_space_coverage(self) -> str:
         """
         Return a human-readable summary of Q-table coverage.
-
-        For TicTacToe (~5k reachable states) coverage quickly approaches
-        100%.  For Connect4 (~4.5 T states) coverage will always be
-        negligibly small — this is the fundamental limitation of tabular RL.
         """
         n = len(self.q_table)
         ttt_total = 5_478

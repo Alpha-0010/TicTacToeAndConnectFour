@@ -1,12 +1,5 @@
 """
-Connect 4 (6x7) game environment.
-
-Players: 1 and 2. Empty = 0.
-Board: 2D numpy array shape (ROWS, COLS), row 0 = top, row 5 = bottom.
-Actions: column index 0-6. Pieces fall to the lowest empty row.
-
-Implements O(1) undo_move via per-column row stacks, which is critical
-for minimax performance.
+Connect 4 (6x7) game environment
 """
 import numpy as np
 from typing import List, Optional, Tuple
@@ -15,17 +8,11 @@ from typing import List, Optional, Tuple
 def _evaluate_window(w0: int, w1: int, w2: int, w3: int, player: int, opponent: int) -> float:
     """
     Score a length-4 window for the Connect4 heuristic.
-
-    Improvements over the original:
-    - Symmetric opponent penalty: opp 3-in-a-row scores -5 (was -4) to match
-      the +5 awarded for own 3-in-a-row.
-    - Slightly higher open-two score (2.5) to reflect higher potential.
-    Uses pure Python for speed — numpy overhead on size-4 arrays is substantial.
     """
     pc = (w0 == player)   + (w1 == player)   + (w2 == player)   + (w3 == player)
     oc = (w0 == opponent) + (w1 == opponent) + (w2 == opponent) + (w3 == opponent)
 
-    # Contested window — neither player can complete it
+    # Contested window - neither player can complete it
     if pc > 0 and oc > 0:
         return 0.0
 
@@ -33,9 +20,9 @@ def _evaluate_window(w0: int, w1: int, w2: int, w3: int, player: int, opponent: 
 
     if pc == 4:             return 1000.0
     if pc == 3 and ec == 1: return 5.0
-    if pc == 2 and ec == 2: return 2.5    # was 2.0
-    if oc == 3 and ec == 1: return -5.0   # was -4.0 (now symmetric with +5)
-    if oc == 2 and ec == 2: return -2.5   # was -1.0 (now symmetric with +2.5)
+    if pc == 2 and ec == 2: return 2.5    
+    if oc == 3 and ec == 1: return -5.0   
+    if oc == 2 and ec == 2: return -2.5
     return 0.0
 
 
@@ -74,14 +61,12 @@ class Connect4:
         self._move_stack.clear()
 
     def get_valid_moves(self) -> List[int]:
-        """Columns where the top row is still empty."""
         return [c for c in range(self.COLS) if self.board[0][c] == 0]
 
     def is_valid_move(self, col: int) -> bool:
         return 0 <= col < self.COLS and self.board[0][col] == 0
 
     def make_move(self, col: int) -> None:
-        """Drop current_player's piece into column col."""
         if self.done:
             raise ValueError("Game is already finished.")
         if not self.is_valid_move(col):
@@ -98,7 +83,6 @@ class Connect4:
             self.current_player = 3 - self.current_player
 
     def undo_move(self) -> None:
-        """Undo the last move. O(1) via per-column stack."""
         if not self._move_stack:
             raise ValueError("No moves to undo.")
         row, col = self._move_stack.pop()
@@ -140,30 +124,22 @@ class Connect4:
     def heuristic_score(self, player: int) -> float:
         """
         Heuristic board evaluation for depth-limited minimax.
-
-        Improvements over the original:
-        - Row-weighted center-column bonus: bottom rows are settled earlier
-          and participate in more winning paths, so they score higher.
-        - Opponent center pieces penalised symmetrically.
-        - Secondary bonus for the two columns adjacent to center (cols 2 & 4).
-        - Improved window scores (see _evaluate_window).
         """
         opponent = 3 - player
         score = 0.0
         center = self.COLS // 2
 
         # Row-weighted center column bonus
-        # board[0]=top, board[5]=bottom; bottom pieces are settled first and
         # support more vertical winning paths, so they score higher.
         for r in range(self.ROWS):
-            row_w = (r + 1) / self.ROWS   # bottom (r=5) → 1.0, top (r=0) → ~0.17
+            row_w = (r + 1) / self.ROWS
             cell = self.board[r][center]
             if cell == player:
                 score += 3.0 * row_w
             elif cell == opponent:
-                score -= 3.0 * row_w   # symmetric penalty
+                score -= 3.0 * row_w
 
-        # Secondary bonus for columns adjacent to center
+        
         for c in (center - 1, center + 1):
             for r in range(self.ROWS):
                 cell = self.board[r][c]
@@ -172,7 +148,7 @@ class Connect4:
                 elif cell == opponent:
                     score -= 1.0
 
-        # All length-4 windows (horizontal, vertical, both diagonals)
+        
         score += self._score_all_windows(player, opponent)
         return score
 

@@ -1,28 +1,6 @@
 """
 Minimax agent with optional alpha-beta pruning, depth limiting, and
 iterative-deepening (IDDFS).
-
-Search modes:
-  1. Full-depth minimax (TicTacToe, no pruning)
-  2. Full-depth minimax + alpha-beta pruning (TicTacToe)
-  3. Depth-limited minimax with heuristic (Connect4, no pruning)
-  4. Depth-limited minimax + alpha-beta pruning (Connect4)  ← recommended
-  5. Iterative-deepening (IDDFS): searches depth 1, 2, 3 … until the time
-     budget is exhausted.  Move ordering is updated from each completed
-     depth's scores, improving alpha-beta cut-offs at deeper levels.
-     Enable with use_iterative_deepening=True and timeout_seconds > 0.
-
-The agent always maximises for `player` and minimises for the opponent.
-The `nodes_visited` counter is incremented on every recursive call and
-can be read externally (used by the scalability test).
-
-Transposition table (TT):
-  Full-depth search  (_minimax):    persistent dict keyed by (board, player).
-  Depth-limited AB  (_minimax_ab):  cleared each select_action call; stores
-                                     (depth, flag, score) with proper
-                                     EXACT / LOWER / UPPER bound flags so
-                                     the cached value is always safe to reuse
-                                     regardless of the current alpha-beta window.
 """
 import math
 import time
@@ -67,21 +45,17 @@ class MinimaxAgent:
         self.use_iterative_deepening = use_iterative_deepening
         self.use_transposition_table = use_transposition_table
 
-        # Public diagnostics — read after select_action()
+       
         self.nodes_visited: int = 0
         self.last_move_time: float = 0.0
         self.timed_out: bool = False
 
         self._start_time: float = 0.0
 
-        # Full-depth TT (persistent across select_action calls).
-        # Keyed by (board_state_tuple, player); value = exact minimax score.
-        # Effective for TicTacToe (~5 478 unique positions).
+        
         self._trans_table: dict = {}
 
-        # Depth-limited TT (cleared at the start of each select_action call).
-        # Keyed by (board_state_tuple, player); value = (depth, flag, score).
-        # Used by _minimax_ab for depth-limited Connect4 searches.
+        
         self._tt_ab: dict = {}
 
     # ------------------------------------------------------------------
@@ -91,17 +65,12 @@ class MinimaxAgent:
     def select_action(self, game, player: int) -> int:
         """
         Return the best legal action for `player` in the current game state.
-
-        Dispatches to iterative-deepening search when
-        use_iterative_deepening=True and timeout_seconds is set;
-        otherwise uses a single fixed-depth search pass.
         """
         self.nodes_visited = 0
         self.timed_out = False
         self._start_time = time.time()
 
-        # Clear depth-limited TT each move so stale entries from the previous
-        # board position can't pollute this search.
+        
         if self.use_transposition_table and self.max_depth is not None:
             self._tt_ab.clear()
 
@@ -159,14 +128,6 @@ class MinimaxAgent:
         """
         Search at depth 1, 2, 3, … until the time budget is exhausted or
         max_depth is reached.
-
-        After each completed depth the move list is re-sorted by score
-        (best first), which significantly improves alpha-beta cut-offs at
-        the next depth — the key practical advantage of IDDFS over plain
-        depth-limited search.
-
-        Even partial results from an incomplete depth are used as the
-        best action, so the answer improves monotonically with time.
         """
         best_action = ordered_moves[0]
         moves = list(ordered_moves)
@@ -191,14 +152,7 @@ class MinimaxAgent:
         depth: int,
         moves: List[int],
     ):
-        """
-        One depth-d search pass over `moves`.
 
-        Returns:
-            best_action   — best action found (even if search is incomplete)
-            completed     — True if all moves were evaluated without timeout
-            scored_moves  — list of (score, action) for completed evaluations
-        """
         best_action = moves[0]
         best_score = -math.inf
         alpha = -math.inf
@@ -248,9 +202,7 @@ class MinimaxAgent:
         if depth is not None and depth == 0:
             return game.heuristic_score(player)
 
-        # Transposition table: only used for full-depth (depth=None) search.
-        # For depth-limited Connect4 search the state space is too large to benefit,
-        # and building a 42-element tuple at every node adds significant overhead.
+        
         tt_key = None
         if depth is None:
             tt_key = (game.get_state_key(), player)
@@ -269,7 +221,7 @@ class MinimaxAgent:
                 finally:
                     game.undo_move()
                 best = max(best, val)
-        else:                               # minimising
+        else:                               
             best = math.inf
             for action in moves:
                 game.make_move(action)
@@ -293,16 +245,6 @@ class MinimaxAgent:
     ) -> float:
         """
         Minimax with alpha-beta pruning and optional transposition table.
-
-        TT entry format: (stored_depth, flag, score)
-          flag = _TT_EXACT  → score is the true minimax value
-          flag = _TT_LOWER  → true value >= score  (beta cutoff in a max node)
-          flag = _TT_UPPER  → true value <= score  (all moves failed low)
-
-        On lookup the flag is used to tighten the current window before
-        searching; if the window collapses (alpha >= beta) we cut off early.
-        After searching, the result is stored with the correct flag so future
-        lookups with different windows can still use it safely.
         """
         self._check_timeout()
         self.nodes_visited += 1
@@ -409,4 +351,4 @@ class MinimaxAgent:
 
 
 class _TimeoutException(Exception):
-    """Internal signal used to abort minimax when the time budget is exceeded."""
+    """Internal signal used to abort minimax when the time is exceeded."""

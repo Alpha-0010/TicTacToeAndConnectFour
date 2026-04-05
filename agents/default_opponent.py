@@ -1,13 +1,5 @@
 """
 Default opponent and random agent.
-
-DefaultOpponent strategy (in strict priority order):
-  1. Take any immediately winning move.
-  2. Block any immediately winning move of the opponent.
-  3. Fall back to a random legal move.
-
-This is strictly stronger than pure-random play and serves as the
-baseline opponent required by the assignment specification.
 """
 import random
 from typing import TYPE_CHECKING

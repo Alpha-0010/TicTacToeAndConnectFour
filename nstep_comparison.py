@@ -1,40 +1,5 @@
 """
 N-step return ablation: compare n=1, n=3, n=5 DQN on TicTacToe and Connect4.
-
-Holds all other hyperparameters constant and only varies the n-step horizon.
-Answers the key research question: does multi-step bootstrapping actually help?
-
-Results are saved to results/nstep_comparison_<game>.json.
-Plots are saved to plots/<game>_nstep_curves.png and <game>_nstep_bar.png.
-
-Checkpointing / Resume
-----------------------
-Progress is saved after every evaluation checkpoint.  If training is
-interrupted (Ctrl-C, disconnect, crash), simply re-run the same command
-and it will skip completed variants and resume the interrupted one from
-its last saved evaluation point.
-
-Checkpoint files (auto-created, safe to delete after completion):
-  models/nstep_ckpt_<game>_n<N>.pt          — agent weights for variant n=N
-  results/nstep_partial_<game>_n<N>.json    — partial history for variant n=N
-  results/nstep_partial_<game>.json         — completed variants so far
-
-Usage
------
-    # TicTacToe (fast, ~20 min for all 3 variants)
-    python nstep_comparison.py --game tictactoe --episodes 50000
-
-    # Connect4
-    python nstep_comparison.py --game connect4 --episodes 100000
-
-    # Both games
-    python nstep_comparison.py --game all --episodes 50000
-
-    # Quick smoke-test
-    python nstep_comparison.py --game tictactoe --episodes 3000 --eval-every 1000
-
-    # Resume after interruption — just re-run the same command:
-    python nstep_comparison.py --game tictactoe --episodes 50000
 """
 import argparse
 import json
@@ -95,11 +60,6 @@ def train_nstep_variant(
     curriculum_switch: int = 0,
 ) -> dict:
     """Train one n-step DQN variant, with checkpoint/resume support.
-
-    For Connect4, curriculum_switch > 0 enables curriculum learning:
-    train vs RandomAgent for the first curriculum_switch episodes, then
-    switch to DefaultOpponent.  This mirrors the training setup used for
-    the main Connect4 DQN model and ensures the comparison is meaningful.
     """
     np.random.seed(seed)
     import random as _r; _r.seed(seed)

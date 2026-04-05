@@ -1,42 +1,5 @@
 """
 Monte Carlo Tree Search (MCTS) agent with UCT selection policy.
-
-Implements the standard four-phase MCTS loop:
-  1. Selection     — walk the tree greedily using UCB1 until an incompletely
-                     expanded or terminal node is reached.
-  2. Expansion     — add one new child for a randomly chosen untried action.
-  3. Simulation    — random rollout from the new node to a terminal state.
-  4. Backpropagation — propagate the outcome back up to the root, updating
-                       visit counts N and cumulative values W.
-
-UCB1 formula (Kocsis & Szepesvári 2006):
-    UCB(child) = exploitation(child) + c_puct * sqrt(ln N_parent / N_child)
-
-Value perspective
------------------
-All W values are stored from the fixed `agent_player`'s perspective
-(win = 1.0, draw = 0.5, loss = 0.0).  The exploitation term in UCB is
-negated at nodes where it is the opponent's turn to move, so the agent
-correctly searches for moves that are good for itself and anticipates that
-the opponent will choose moves that minimise the agent's value.
-
-This approach avoids the sign errors that arise in the common "negate on
-backprop" convention, at the cost of passing `agent_player` into the UCB
-evaluation — a clean and explicit tradeoff.
-
-Performance
------------
-Each simulation clones the game state for the rollout, which is O(state
-size).  For Connect4 (42 cells) with 500 simulations per move, a typical
-move takes ~80–150 ms on CPU, making real-time play feasible.
-A `timeout_seconds` budget is supported for time-controlled play.
-
-References
-----------
-Kocsis, L. & Szepesvári, C. (2006). Bandit based Monte-Carlo planning.
-    ECML 2006, LNCS 4212, pp. 282–293.
-Browne, C. et al. (2012). A survey of Monte Carlo tree search methods.
-    IEEE TCIAIG 4(1), pp. 1–43.
 """
 import math
 import random
@@ -49,19 +12,6 @@ from typing import Dict, List, Optional
 # ============================================================================
 
 class _MCTSNode:
-    """
-    A single node in the MCTS search tree.
-
-    Attributes
-    ----------
-    game         : cloned game state at this node
-    parent       : parent node (None for root)
-    action       : integer action taken by the parent to reach this node
-    children     : dict mapping action -> child _MCTSNode
-    untried_actions : actions not yet expanded, in shuffled order
-    N            : visit count
-    W            : cumulative value from agent_player's perspective
-    """
 
     __slots__ = ("game", "parent", "action", "children", "untried_actions", "N", "W")
 
@@ -90,7 +40,7 @@ class _MCTSNode:
 
     @property
     def Q(self) -> float:
-        """Mean value from agent_player's perspective (0 if unvisited)."""
+        """Mean value from agent_player's perspective."""
         return self.W / self.N if self.N > 0 else 0.0
 
     def is_terminal(self) -> bool:
@@ -102,16 +52,6 @@ class _MCTSNode:
     def ucb_score(self, agent_player: int, c: float) -> float:
         """
         UCB1 score used by the parent to select this node.
-
-        Exploitation term:
-          • Q          if it is agent_player's turn at the parent
-            (agent maximises its own value)
-          • 1 − Q      if it is the opponent's turn at the parent
-            (opponent minimises agent's value, so agent prefers children
-            where the opponent's best response is weakest)
-
-        Exploration term: c * sqrt(ln N_parent / N_child)
-        Unvisited children return +inf to guarantee they are tried once.
         """
         if self.N == 0:
             return math.inf
@@ -131,33 +71,6 @@ class _MCTSNode:
 # ============================================================================
 
 class MCTSAgent:
-    """
-    Monte Carlo Tree Search agent (UCT variant).
-
-    Implements the same interface as all other agents:
-        action = agent.select_action(game, player)
-
-    No training or saved weights are required — MCTS is a planning
-    algorithm that reasons from the current state at decision time.
-
-    Parameters
-    ----------
-    n_simulations : int
-        Number of MCTS simulations (tree traversals) per move.
-        More simulations → stronger play, slower response.
-        Recommended: 1 000 for TicTacToe, 500 for Connect4.
-    c_puct : float
-        UCB exploration constant.  sqrt(2) ≈ 1.414 is the theoretically
-        motivated value (Kocsis & Szepesvári 2006).  Increase to explore
-        more broadly; decrease to exploit more greedily.
-    timeout_seconds : float, optional
-        Hard time budget per move.  Simulations stop early when the budget
-        is exceeded.  Overrides n_simulations when set.
-    rollout_depth : int, optional
-        Maximum rollout depth.  None = full random rollout to terminal
-        (recommended).  When set, an incomplete rollout is evaluated with
-        game.heuristic_score() normalised to [0, 1].
-    """
 
     def __init__(
         self,
@@ -182,12 +95,6 @@ class MCTSAgent:
     def select_action(self, game, player: int) -> int:
         """
         Run MCTS and return the most-visited action from the root.
-
-        Visit count (N) is used as the final selection criterion rather
-        than Q-value, because N is more robust to sampling noise: a child
-        with a high N has been reliably confirmed as good across many
-        trajectories, whereas a high Q from few visits may be a statistical
-        artefact.
         """
         start_time = time.time()
         root = _MCTSNode(game.clone())
@@ -255,14 +162,6 @@ class MCTSAgent:
     def _rollout(self, node: _MCTSNode, player: int) -> float:
         """
         Random simulation from `node` to a terminal state (or depth limit).
-
-        Returns the outcome from `player`'s perspective:
-            1.0  — player wins
-            0.5  — draw
-            0.0  — player loses
-
-        When rollout_depth is set and the cutoff is reached before
-        termination, the heuristic score is normalised to [0, 1].
         """
         game = node.game.clone()
         depth = 0
@@ -282,22 +181,14 @@ class MCTSAgent:
         return 0.0
 
     def _backpropagate(self, node: _MCTSNode, value: float) -> None:
-        """
-        Walk from `node` to the root, incrementing N and adding `value`
-        to W at every ancestor.
 
-        `value` is always from `agent_player`'s perspective (range [0, 1]).
-        UCB adjusts for whose turn it is at each node, so no sign flipping
-        is needed here — a single consistent perspective is maintained
-        throughout the entire tree.
-        """
         current: Optional[_MCTSNode] = node
         while current is not None:
             current.N += 1
             current.W += value
             current = current.parent
 
-    # ------------------------------------------------------------------
+   
 
     def __repr__(self) -> str:
         parts = [f"sims={self.n_simulations}", f"c={self.c_puct:.3f}"]

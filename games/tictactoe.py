@@ -1,14 +1,5 @@
 """
 Tic Tac Toe (3x3) game environment.
-
-Players: 1 (X) and 2 (O). Empty cells = 0.
-Board: 1D numpy array of length 9, row-major.
-Actions: integers 0-8 representing cell positions:
-    0 | 1 | 2
-    ---------
-    3 | 4 | 5
-    ---------
-    6 | 7 | 8
 """
 import numpy as np
 from typing import List, Optional, Tuple
@@ -21,18 +12,18 @@ class TicTacToe:
     STATE_SIZE = 9
 
     WIN_COMBOS: List[Tuple[int, int, int]] = [
-        (0, 1, 2), (3, 4, 5), (6, 7, 8),   # rows
-        (0, 3, 6), (1, 4, 7), (2, 5, 8),   # cols
-        (0, 4, 8), (2, 4, 6),               # diagonals
+        (0, 1, 2), (3, 4, 5), (6, 7, 8),   
+        (0, 3, 6), (1, 4, 7), (2, 5, 8),   
+        (0, 4, 8), (2, 4, 6),               
     ]
 
     def __init__(self):
         self.board: np.ndarray = np.zeros(9, dtype=np.int8)
         self.current_player: int = 1
         self.done: bool = False
-        self.winner: Optional[int] = None   # None=ongoing, 1/2=winner, 0=draw
+        self.winner: Optional[int] = None   
         self.move_count: int = 0
-        # Move stack for undo support (used by minimax)
+        
         self._move_stack: List[int] = []
 
     # ------------------------------------------------------------------
@@ -54,7 +45,6 @@ class TicTacToe:
         return 0 <= action < 9 and self.board[action] == 0
 
     def make_move(self, action: int) -> None:
-        """Apply action for current_player (mutates state)."""
         if self.done:
             raise ValueError("Game is already finished.")
         if not self.is_valid_move(action):
@@ -67,16 +57,15 @@ class TicTacToe:
             self.current_player = 3 - self.current_player
 
     def undo_move(self) -> None:
-        """Undo the last move (used by minimax tree search)."""
         if not self._move_stack:
             raise ValueError("No moves to undo.")
         action = self._move_stack.pop()
         # Determine who played that move (current_player was switched after the move,
         # but if game ended done=True current_player was NOT switched)
         if self.done:
-            who_played = self.current_player   # not switched when done
+            who_played = self.current_player
         else:
-            who_played = 3 - self.current_player  # was switched, so reverse
+            who_played = 3 - self.current_player
         self.board[action] = 0
         self.move_count -= 1
         self.done = False

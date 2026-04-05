@@ -159,6 +159,29 @@ python multi_seed_eval.py
 # Curriculum vs self-play comparison on TicTacToe
 python selfplay_comparison.py
 
+# First-mover advantage — split win rates as P1 vs P2 per algorithm
+python firstmover_analysis.py --games all --n-games 200
+  Output: results/firstmover_{game}.json  plots/{game}_firstmover.png
+  Options: --games tictactoe|connect4|all  --n-games INT  --no-rl
+
+# Game-length distribution — how quickly each agent resolves games
+python gamelength_analysis.py --games all --n-games 200
+  Output: results/gamelength_{game}.json  plots/{game}_gamelength.png
+  Options: --games tictactoe|connect4|all  --n-games INT  --no-rl
+
+# MLP vs CNN DQN statistical comparison (Connect4)
+# Requires models/dqn_connect4.pt (CNN) and models/dqn_connect4_mlp.pt (MLP).
+# If MLP checkpoint is absent it will be trained from scratch (~8k episodes).
+python mlp_vs_cnn_comparison.py --n-games 200
+  Output: results/mlp_vs_cnn_connect4.json  plots/connect4_mlp_vs_cnn.png
+  Options: --train-mlp  --train-both  --mlp-episodes INT  --cnn-episodes INT
+
+# MCTS simulation-budget sweep (budgets 50–1000 vs DefaultOpponent)
+python mcts_budget_sweep.py --games all --n-games 100
+  Output: results/mcts_budget_{game}.json  plots/{game}_mcts_budget.png
+  Options: --games tictactoe|connect4|all  --n-games INT
+           --budgets 50,100,300,500,1000  (comma-separated)
+
 All scripts save results to results/ and plots to plots/.
 
 

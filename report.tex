@@ -315,6 +315,7 @@ transposition table reduces effective node expansions by a further 12--18\% beyo
 pruning (Section~\ref{sec:scalability}).
 
 \subsection{Monte Carlo Tree Search (MCTS/UCT)}
+\label{sec:mcts-complexity}
 
 MCTS~\cite{kocsis2006} builds a search tree incrementally by interleaving four phases
 in each iteration:
@@ -755,6 +756,7 @@ Schaul et al.\ recommendation is widely validated across domains and provides a
 reasonable baseline.
 
 \subsection{Why CNN for Connect4 DQN?}
+\label{sec:cnn-rationale}
 
 A flat MLP was first trained for 50k episodes against a random opponent. The best MLP
 achieved approximately 35\% win rate against DefaultOpponent. The CNN achieved
@@ -1627,6 +1629,286 @@ is a cherry-picked result that overstates expected performance under re-training
   \end{minipage}
   \caption{Multi-seed learning curves with mean $\pm 1$ std dev shading.}
   \label{fig:multiseed}
+\end{figure}
+
+% -----------------------------------------------------------------------
+\subsection{First-Mover Advantage}
+\label{sec:firstmover}
+% -----------------------------------------------------------------------
+
+Game-theoretic analysis predicts that TicTacToe is a draw with perfect play,
+so a first-mover advantage under imperfect play reveals how far each agent
+deviates from optimal. Connect4 is a forced win for Player~1 with perfect
+play~\cite{allis1988knowledge}, so a first-mover advantage is expected and
+the question is whether each agent can exploit it.
+
+Each agent played 200 games against \texttt{DefaultOpponent}, alternating
+P1/P2 roles evenly. Table~\ref{tab:firstmover-ttt} reports the split win
+rates and the two-proportion z-test testing $H_0\colon p_1 = p_2$.
+
+\begin{table}[h]
+\centering
+\small
+\caption{TicTacToe first-mover advantage ($n=100$ per role, vs DefaultOpponent).
+Adv = P1 win\% $-$ P2 win\%; all differences significant at $p<0.001$.}
+\label{tab:firstmover-ttt}
+\begin{tabular}{lrrrrr}
+\toprule
+Agent & P1 Win\% & P2 Win\% & Adv (pp) & $z$ & $p$ \\
+\midrule
+Minimax      & 48.0 & 8.0  & +40.0 & 6.30 & $<0.001$*** \\
+Minimax+AB   & 55.0 & 7.0  & +48.0 & 7.34 & $<0.001$*** \\
+MCTS         & 59.0 & 7.0  & +52.0 & 7.82 & $<0.001$*** \\
+Q-Learning   & 91.0 & 33.0 & +58.0 & 8.45 & $<0.001$*** \\
+DQN          & 94.0 & 45.0 & +49.0 & 7.53 & $<0.001$*** \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Connect4 first-mover advantage ($n=100$ per role, vs DefaultOpponent).
+Minimax and MCTS show no significant role-dependent variation; DQN does.}
+\label{tab:firstmover-c4}
+\begin{tabular}{lrrrrr}
+\toprule
+Agent & P1 Win\% & P2 Win\% & Adv (pp) & $z$ & $p$ \\
+\midrule
+Minimax+AB & 100.0 & 100.0 &  0.0 & 0.00 & 1.000\phantom{**} \\
+MCTS       &  96.0 &  98.0 & $-2.0$ & $-0.83$ & 0.407\phantom{**} \\
+DQN        &  81.0 &  61.0 & +20.0 & 3.12 & 0.002** \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{TicTacToe.} Every agent exhibits a highly significant first-mover
+advantage ($p < 0.001$). The advantage is largest for RL agents (+49--58~pp)
+and smaller for tree-search agents (+40--52~pp). Crucially, the tree-search
+agents do \emph{not} win often as P1 either (Minimax: 48\%, Minimax+AB: 55\%),
+revealing that the \texttt{DefaultOpponent} is itself a strong P2 player
+--- it frequently forces draws or wins when the agent moves second.
+The high P1 advantage for RL agents reflects successful win-optimisation
+but poorer defensive play as P2.
+
+\textbf{Connect4.} Minimax+AB and MCTS are unaffected by role (both win
+$\approx$100\% regardless), consistent with near-optimal play from both
+sides. DQN shows a significant +20~pp advantage as P1 ($p=0.002$),
+indicating that while DQN plays well offensively, it is less reliable
+as P2, where the opponent can set up forced wins before DQN can respond.
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{plots/tictactoe_firstmover.png}
+    \par\smallskip\footnotesize{(a) TicTacToe}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{plots/connect4_firstmover.png}
+    \par\smallskip\footnotesize{(b) Connect4}
+  \end{minipage}
+  \caption{Win rate as P1 vs P2 per agent (95\% Wilson CIs). Annotation shows
+  P1$-$P2 difference in percentage points (* $p<0.05$, ** $p<0.01$, *** $p<0.001$).}
+  \label{fig:firstmover}
+\end{figure}
+
+% -----------------------------------------------------------------------
+\subsection{Game-Length Distribution}
+\label{sec:gamelength}
+% -----------------------------------------------------------------------
+
+Game length (number of half-moves) is a proxy for agent style: decisive
+agents finish quickly; defensive or draw-prone agents extend games to the
+maximum. Each agent played 200 games against \texttt{DefaultOpponent} with
+alternating roles; all moves from both sides are counted.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Game-length statistics vs DefaultOpponent (200 games, both roles).
+IQR = interquartile range.}
+\label{tab:gamelength}
+\begin{tabular}{llrrrrr}
+\toprule
+Game & Agent & Mean & Median & Std & Range & IQR \\
+\midrule
+TicTacToe & Minimax     & 8.5 & 9 & 0.85 & 7--9 & 1.0 \\
+          & Minimax+AB  & 8.4 & 9 & 0.89 & 7--9 & 2.0 \\
+          & MCTS        & 8.4 & 9 & 0.88 & 7--9 & 2.0 \\
+          & Q-Learning  & 7.9 & 8 & 0.90 & 7--9 & 2.0 \\
+          & DQN         & 7.9 & 8 & 0.88 & 7--9 & 2.0 \\
+\midrule
+Connect4  & Minimax+AB  & 16.1 & 16 & 6.56 & 7--33  & 11.0 \\
+          & MCTS        & 19.4 & 19 & 8.40 & 7--42  & 12.0 \\
+          & DQN         & 21.1 & 21 & 7.98 & 7--42  & ~9.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{TicTacToe.} All agents play near-maximal-length games (mean
+7.9--8.5 of 9 possible moves). The tree-search agents (Minimax, MCTS)
+have a higher median of 9 (most games go to the final move), whereas RL
+agents have a median of 8, indicating slightly more decisive wins --- in
+line with their higher overall win rates.
+
+\textbf{Connect4.} Minimax+AB ends games at move 16 on average, far
+earlier than MCTS (19.4) and DQN (21.1). The +6 move gap between Minimax
+and DQN is consistent with Minimax's deeper tactical lookahead: it
+identifies forcing sequences faster, whereas DQN exploits positional
+advantages that only materialise later. Minimax's maximum of 33 (never
+reaching the 42-move limit) confirms it always finds a tactical win before
+the board fills, while MCTS and DQN occasionally play out the full board.
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{plots/tictactoe_gamelength.png}
+    \par\smallskip\footnotesize{(a) TicTacToe}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{plots/connect4_gamelength.png}
+    \par\smallskip\footnotesize{(b) Connect4}
+  \end{minipage}
+  \caption{Game-length box plots and density histograms per agent vs DefaultOpponent.
+  Annotated median inside each box. Connect4 Minimax+AB resolves games \textasciitilde5 moves
+  earlier than learned agents, reflecting deeper tactical lookahead.}
+  \label{fig:gamelength}
+\end{figure}
+
+% -----------------------------------------------------------------------
+\subsection{MLP vs CNN Architecture for Connect4 DQN}
+\label{sec:mlpvscnn}
+% -----------------------------------------------------------------------
+
+Section~\ref{sec:cnn-rationale} argued that a CNN backbone is beneficial
+for Connect4 because it encodes translational patterns (rows, columns,
+diagonals) efficiently. Here we test that claim empirically. An MLP DQN
+(two 256-unit hidden layers, identical training budget: 8k episodes,
+$\epsilon$ decay to 0.05, same PER/Double/Dueling settings) was trained
+and evaluated against \texttt{DefaultOpponent} and head-to-head with the
+CNN model.
+
+\begin{table}[h]
+\centering
+\small
+\caption{MLP vs CNN DQN on Connect4 (200 games each, 95\% Wilson CIs).
+* $p<0.05$, ns = not significant.}
+\label{tab:mlpcnn}
+\begin{tabular}{lrrr}
+\toprule
+Metric & MLP DQN & CNN DQN & Test \\
+\midrule
+Win rate vs Default     & 55.0\%                    & 67.0\%                    & $z{=}{-}2.46$, $p{=}0.014$* \\
+95\% CI                 & [48.1\%, 61.7\%]          & [60.2\%, 73.1\%]          & --- \\
+Draw rate vs Default    & 1.5\%                     & 1.5\%                     & --- \\
+Head-to-head MLP win    & \multicolumn{2}{c}{50.0\% vs 50.0\%}                  & $p{=}1.00$\,ns \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Against DefaultOpponent} the CNN is significantly better (+12~pp,
+$p=0.014$). The CNN's weight sharing across spatial positions means that
+a learned diagonal threat pattern is automatically detected anywhere on the
+board --- an MLP must learn each positional variant separately.
+
+\textbf{Head-to-head} the two agents split exactly 100--100 (ns). This
+apparent contradiction is explained by role balance: the 200-game
+evaluation alternates P1/P2. The first-mover analysis
+(Table~\ref{tab:firstmover-c4}) showed that Connect4 P1 wins $\approx$50\%
+more often than P2 for DQN-class agents, so in the head-to-head experiment
+P1 wins cancel out and the result regresses to 50--50. The CNN's edge
+therefore shows up against a weaker opponent (DefaultOpponent) but is
+masked in a symmetric P1/P2 tournament.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.78\linewidth]{plots/connect4_mlp_vs_cnn.png}
+  \caption{Left: win rate vs DefaultOpponent with 95\% Wilson CIs.
+  Right: head-to-head outcome distribution. CNN is statistically superior
+  against DefaultOpponent ($p<0.05$) but head-to-head results are
+  indistinguishable (P1/P2 balance cancels the gap).}
+  \label{fig:mlpcnn}
+\end{figure}
+
+% -----------------------------------------------------------------------
+\subsection{MCTS Simulation Budget Sweep}
+\label{sec:mctssweep}
+% -----------------------------------------------------------------------
+
+MCTS quality scales monotonically with the simulation budget $n$, but
+the marginal gain diminishes and move time grows linearly. We swept
+$n \in \{50, 100, 300, 500, 1000\}$ on both games (100 games per point
+vs \texttt{DefaultOpponent}).
+
+\begin{table}[h]
+\centering
+\small
+\caption{MCTS budget sweep: win rate and mean move time vs DefaultOpponent
+(100 games per budget, 95\% Wilson CIs).}
+\label{tab:mctssweep}
+\begin{tabular}{lrrrrr}
+\toprule
+Game & Budget & Win\% & CI95 & Draw\% & ms/move \\
+\midrule
+TicTacToe & 50   & 29.0 & [21.0, 38.5] & 47.0 &  1.1 \\
+          & 100  & 41.0 & [31.9, 50.8] & 44.0 &  2.5 \\
+          & 300  & 39.0 & [30.0, 48.8] & 57.0 &  7.8 \\
+          & 500  & 38.0 & [29.1, 47.8] & 60.0 & 14.1 \\
+          & 1000 & 36.0 & [27.3, 45.8] & 64.0 & 21.9 \\
+\midrule
+Connect4  & 50   & 57.0 & [47.2, 66.3] &  3.0 &  6.0 \\
+          & 100  & 86.0 & [77.9, 91.5] &  0.0 &  9.1 \\
+          & 300  & 100.0& [96.3,100.0] &  0.0 & 25.4 \\
+          & 500  & 100.0& [96.3,100.0] &  0.0 & 42.9 \\
+          & 1000 & 100.0& [96.3,100.0] &  0.0 & 85.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{TicTacToe.} Win rate peaks at $n=100$ (41\%) and then \emph{decreases}
+slightly as budget grows; simultaneously, the draw rate rises from 47\%
+to 64\%. This is a well-known MCTS saturation effect: once MCTS is strong
+enough to avoid losing, more simulations drive it toward drawing (optimal
+play for a draw-territory game) rather than winning. The UCT
+exploration bonus means deeper search explores more of the opponent's
+defensive responses, making MCTS reluctant to commit to winning lines
+that might fail with optimal rebuttal. The TicTacToe result confirms
+that 300--1000 simulations are unnecessary overkill; 100 already achieves
+near-ceiling performance.
+
+\textbf{Connect4.} Win rate increases sharply with budget (57\% $\to$ 100\%)
+and saturates completely at $n=300$, confirming that 300 simulations
+(used in the main experiments) is an appropriate choice. Move time
+scales linearly ($\approx$0.085\,ms per simulation), matching the $O(n
+\cdot L)$ complexity analysis in Section~\ref{sec:mcts-complexity}. The
+$9\times$ time increase from $n=100$ to $n=1000$ ($9.1\to85.0$\,ms)
+provides no benefit once saturation is reached at $n=300$.
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{plots/tictactoe_mcts_budget.png}
+    \par\smallskip\footnotesize{(a) TicTacToe: win rate saturates and reverses;
+    draw rate grows.}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{plots/connect4_mcts_budget.png}
+    \par\smallskip\footnotesize{(b) Connect4: win rate saturates at 100\% by
+    $n=300$; linear time cost confirmed.}
+  \end{minipage}
+  \caption{MCTS budget sweep: left axes show win rate (with 95\% Wilson CIs);
+  right panel shows mean move time. Log scale on the x-axis highlights
+  the diminishing-returns regime.}
+  \label{fig:mctssweep}
 \end{figure}
 
 %% ========================================================================

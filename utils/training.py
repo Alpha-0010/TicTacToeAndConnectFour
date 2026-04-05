@@ -1,39 +1,5 @@
 """
 Training loop utilities for Q-learning and DQN agents.
-
-Both `train_episode_*` functions implement the following MDP framing:
-  - The agent always acts on its own turns.
-  - After the agent acts, the opponent responds immediately.
-  - The Q / DQN update uses the state AFTER the opponent's response as
-    the "next state", so the agent's MDP abstracts away the opponent's turn.
-  - Terminal rewards: +1 win, -1 loss, 0 draw (sparse).
-  - Intermediate reward: 0 by default, or shaped (see below).
-
-This framing is standard for two-player zero-sum board games and avoids
-the need to distinguish between "agent moved last" and "opponent moved last"
-terminal states during the Bellman update.
-
-Reward Shaping (reward_shaping=True)
--------------------------------------
-Potential-based reward shaping (Ng et al., 1999) adds a shaping bonus
-
-    F(s, a, s_agent) = SHAPING_SCALE * [γ·Φ(s_agent) - Φ(s)]
-
-where Φ(s) = game.heuristic_score(agent_player) is the board evaluation
-potential, s_agent is the state immediately after the agent's move
-(before the opponent responds), and γ is the discount factor from the agent.
-The γ factor is required by the theoretical proof of policy invariance in
-Ng et al. 1999: without it, the shaping bonus is only valid in the undiscounted
-(γ=1) setting.  This decomposition provably preserves the optimal policy
-and only biases value estimates, not the policy ranking.
-
-For TicTacToe the heuristic always returns 0, so shaping has no effect.
-For Connect4 the heuristic captures 2-/3-in-a-row patterns and center
-control, giving the agent denser signal about intermediate move quality.
-
-SHAPING_SCALE = 0.01 keeps the bonus well below the terminal reward
-magnitude (±1.0), with typical single-move heuristic deltas of 2–10
-yielding bonuses of 0.02–0.10.
 """
 SHAPING_SCALE = 0.01
 from typing import Dict, List, Optional
@@ -71,17 +37,6 @@ def train_episode_qlearning(
 ) -> float:
     """
     Run one self-contained Q-learning training episode.
-
-    The agent is treated as `agent_player`; the opponent fills the other role.
-    If agent_player == 2, the opponent (player 1) takes the first move.
-
-    Args:
-        reward_shaping: If True, add a potential-based intermediate reward
-            proportional to the change in heuristic score caused by the
-            agent's move (see module docstring for details).
-
-    Returns:
-        Total reward received by the agent in this episode.
     """
     game.reset()
     total_reward = 0.0
@@ -109,7 +64,7 @@ def train_episode_qlearning(
 
         # Compute shaping bonus from agent's move (before opponent responds).
         # Formula: F(s,a,s') = SHAPING_SCALE * (γ·Φ(s') - Φ(s))
-        # The γ factor matches Ng et al. 1999 exactly and is required for
+        # The γ factor matches exactly and is required for
         # policy invariance under discounted MDPs.
         step_reward = 0.0
         if reward_shaping:
@@ -149,20 +104,6 @@ def train_episode_dqn(
 ) -> Optional[float]:
     """
     Run one self-contained DQN training episode.
-
-    Transitions are stored in the replay buffer and `agent.replay()` is
-    called every `replay_freq` steps. Setting replay_freq > 1 (e.g. 4)
-    significantly reduces training time on larger games like Connect4
-    while still providing adequate learning signal.
-
-    Args:
-        reward_shaping: If True, add a potential-based intermediate reward
-            proportional to the change in heuristic score caused by the
-            agent's move (see module docstring for details).
-
-    Returns:
-        Mean TD-loss over this episode, or None if the buffer was too small
-        for any updates.
     """
     game.reset()
     episode_losses: List[float] = []
@@ -194,7 +135,7 @@ def train_episode_dqn(
 
         # Compute shaping bonus from agent's move (before opponent responds).
         # Formula: F(s,a,s') = SHAPING_SCALE * (γ·Φ(s') - Φ(s))
-        # The γ factor matches Ng et al. 1999 exactly and is required for
+        # The γ factor matches exactly and is required for
         # policy invariance under discounted MDPs.
         step_reward = 0.0
         if reward_shaping:
@@ -246,22 +187,6 @@ def train_agent(
 ) -> Dict:
     """
     Train an agent for `n_episodes` episodes and track win-rate metrics.
-
-    Args:
-        agent:          QLearningAgent or DQNAgent instance.
-        opponent:       Training opponent (usually RandomAgent or DefaultOpponent).
-        game:           Game instance to train on (will be reset each episode).
-        n_episodes:     Total training episodes.
-        agent_player:   Agent's player ID (1 or 2). Alternated every episode.
-        eval_every:     Evaluate win rate every N episodes.
-        eval_opponent:  Opponent to use for evaluation (defaults to opponent).
-        eval_game:      Game to use for evaluation (defaults to game).
-        eval_n_games:   Number of games per evaluation checkpoint.
-        verbose:        Print progress to stdout.
-
-    Returns:
-        dict with keys: 'win_rates', 'draw_rates', 'loss_rates', 'checkpoints',
-        'episodes', 'losses' (DQN only).
     """
     from utils.evaluation import evaluate_agents
 

@@ -1,27 +1,5 @@
 """
 Training script for Q-learning and DQN agents.
-
-Usage examples:
-    # TicTacToe Q-learning (100k episodes vs default opponent)
-    python train.py --game tictactoe --agent qlearning --episodes 100000
-
-    # TicTacToe DQN (50k episodes vs default opponent)
-    python train.py --game tictactoe --agent dqn --episodes 50000
-
-    # Connect4 Q-learning (500k episodes vs random opponent — recommended)
-    python train.py --game connect4 --agent qlearning --episodes 500000 --opponent random
-
-    # Connect4 DQN (200k episodes vs random opponent)
-    python train.py --game connect4 --agent dqn --episodes 200000 --opponent random
-
-    # Self-play DQN (agent trains against lagged copy of itself)
-    python train.py --game connect4 --agent dqn --episodes 200000 --opponent selfplay
-
-    # Curriculum: start vs random, auto-switch to default when win-rate >= 0.5
-    python train.py --game tictactoe --agent dqn --episodes 50000 --curriculum
-
-All trained models are saved to the models/ directory.
-Training metrics (win rates over time) are saved to results/.
 """
 import argparse
 import json
@@ -176,7 +154,6 @@ def main():
         n_actions = Connect4.N_ACTIONS
         state_size = Connect4.STATE_SIZE
         default_episodes = 200000 if args.agent == "dqn" else 500000
-        # Assignment recommendation: use random opponent for Connect4 RL training
         default_opponent_type = "random"
         default_hidden = (256, 256)
         default_target_update = 1000
@@ -254,7 +231,7 @@ def main():
         agent.load(args.load_path)
         print(f"Resumed from {args.load_path} (ep={agent.episodes_trained})\n")
 
-    # Finalise self-play opponent (needs agent to exist first)
+    # Finalise self-play opponent
     if opponent_type == "selfplay":
         base_opponent = SelfPlayOpponent(agent, update_every=args.selfplay_update)
         print(f"  Self-play opponent: {base_opponent}\n")
@@ -270,17 +247,15 @@ def main():
     }
 
     start_time = time.time()
-    # Connect4 DQN: replay every 4 steps to reduce per-step overhead (4x speedup)
+    
     dqn_replay_freq = 4 if (args.game == "connect4" and args.agent == "dqn") else 1
 
     recent_losses: list = []
 
-    # Episode range: start after already-trained episodes so --episodes means
-    # total target, not additional.  If episodes_trained >= n_episodes the
-    # loop body never executes (training already complete).
+    
     start_ep = agent.episodes_trained + 1 if hasattr(agent, "episodes_trained") else 1
 
-    # Curriculum setup — handle resume correctly by checking how far we already got
+    # Curriculum setup 
     curriculum_switched = False
     if args.curriculum:
         curriculum_switch_ep = args.curriculum_switch  # 0 means "use threshold"
