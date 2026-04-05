@@ -1,0 +1,25 @@
+
+============================================================
+  Game:           CONNECT4
+  Agent:          DQN (CNN)
+  Train opponent: random
+  Eval opponent:  DefaultOpponent(win > block > random)
+  Episodes:       50,000
+============================================================
+
+  [ 5000/50000] win=0.180 draw=0.000 loss=0.820 | eps=0.2352 | 817s  [ckpt saved]
+  [10000/50000] win=0.090 draw=0.000 loss=0.910 | eps=0.0564 | 1625s  [ckpt saved]
+  [15000/50000] win=0.145 draw=0.000 loss=0.855 | eps=0.0500 | 2466s  [ckpt saved]
+  [20000/50000] win=0.160 draw=0.005 loss=0.835 | eps=0.0500 | 3465s  [ckpt saved]
+  [25000/50000] win=0.145 draw=0.005 loss=0.850 | eps=0.0500 | 4369s  [ckpt saved]
+  [30000/50000] win=0.085 draw=0.000 loss=0.915 | eps=0.0500 | 5238s  [ckpt saved]
+  [35000/50000] win=0.090 draw=0.000 loss=0.910 | eps=0.0500 | 6066s  [ckpt saved]
+  [40000/50000] win=0.075 draw=0.000 loss=0.925 | eps=0.0500 | 6891s  [ckpt saved]
+  [45000/50000] win=0.120 draw=0.000 loss=0.880 | eps=0.0500 | 7706s  [ckpt saved]
+  [50000/50000] win=0.105 draw=0.000 loss=0.895 | eps=0.0500 | 8508s  [ckpt saved]
+
+Model saved to: models/dqn_connect4.pt
+Training history saved to: results\dqn_connect4_history.json
+
+Training completed in 8508.0s  (141.8 min)
+Final win rate vs DefaultOpponent: 0.105

@@ -1,0 +1,69 @@
+
+============================================================
+  Multi-seed DQN Evaluation -- Connect4
+  Seeds            : [42, 123, 777]
+  Episodes/seed    : 50,000
+  Curriculum switch: ep 25,000
+============================================================
+
+  [Seed 1/3] seed=42
+      seed=42  [ 5000/50000] win=0.070  eps=0.2381  201s  [ckpt saved]
+      seed=42  [10000/50000] win=0.120  eps=0.0603  420s  [ckpt saved]
+      seed=42  [15000/50000] win=0.145  eps=0.0500  625s  [ckpt saved]
+      seed=42  [20000/50000] win=0.140  eps=0.0500  813s  [ckpt saved]
+      seed=42  [25000/50000] win=0.080  eps=0.0500  994s  [ckpt saved]
+      seed=42  [30000/50000] win=0.125  eps=0.0500  1224s  [ckpt saved]
+      seed=42  [35000/50000] win=0.410  eps=0.0500  1480s  [ckpt saved]
+      seed=42  [40000/50000] win=0.630  eps=0.0500  1745s  [ckpt saved]
+      seed=42  [45000/50000] win=0.625  eps=0.0500  2002s  [ckpt saved]
+      seed=42  [50000/50000] win=0.640  eps=0.0500  2256s  [ckpt saved]
+    Done -- final win rate: 0.640  (2256s)
+
+  [Seed 2/3] seed=123
+      seed=123  [ 5000/50000] win=0.085  eps=0.2315  209s  [ckpt saved]
+      seed=123  [10000/50000] win=0.085  eps=0.0568  432s  [ckpt saved]
+      seed=123  [15000/50000] win=0.060  eps=0.0500  632s  [ckpt saved]
+      seed=123  [20000/50000] win=0.100  eps=0.0500  819s  [ckpt saved]
+      seed=123  [25000/50000] win=0.050  eps=0.0500  986s  [ckpt saved]
+      seed=123  [30000/50000] win=0.105  eps=0.0500  1216s  [ckpt saved]
+      seed=123  [35000/50000] win=0.460  eps=0.0500  1485s  [ckpt saved]
+      seed=123  [40000/50000] win=0.600  eps=0.0500  1818s  [ckpt saved]
+      seed=123  [45000/50000] win=0.635  eps=0.0500  2179s  [ckpt saved]
+      seed=123  [50000/50000] win=0.645  eps=0.0500  2521s  [ckpt saved]
+    Done -- final win rate: 0.645  (2521s)
+
+  [Seed 3/3] seed=777
+      seed=777  [ 5000/50000] win=0.105  eps=0.2368  232s  [ckpt saved]
+      seed=777  [10000/50000] win=0.125  eps=0.0600  474s  [ckpt saved]
+      seed=777  [15000/50000] win=0.050  eps=0.0500  698s  [ckpt saved]
+      seed=777  [20000/50000] win=0.095  eps=0.0500  904s  [ckpt saved]
+      seed=777  [25000/50000] win=0.095  eps=0.0500  1094s  [ckpt saved]
+      seed=777  [30000/50000] win=0.120  eps=0.0500  1345s  [ckpt saved]
+      seed=777  [35000/50000] win=0.385  eps=0.0500  1613s  [ckpt saved]
+      seed=777  [40000/50000] win=0.530  eps=0.0500  1908s  [ckpt saved]
+      seed=777  [45000/50000] win=0.735  eps=0.0500  2213s  [ckpt saved]
+      seed=777  [50000/50000] win=0.685  eps=0.0500  2518s  [ckpt saved]
+    Done -- final win rate: 0.685  (2518s)
+
+  ============================================================
+  Connect4 DQN -- Multi-seed Summary (3 seeds)
+  ============================================================
+  Seeds tested   : [42, 123, 777]
+  Final win rates: ['0.640', '0.645', '0.685']
+  Mean ± Std     : 0.657 ± 0.020
+  Range          : [0.640, 0.685]
+  ============================================================
+
+  Per-seed results:
+  Seed       Final Win Rate        95% Wilson CI
+  ----------------------------------------------
+  42                  0.640 [0.571, 0.703]
+  123                 0.645 [0.577, 0.708]
+  777                 0.685 [0.618, 0.745]
+  ----------------------------------------------
+  Mean           :            0.657  (std=0.020)
+
+  Results saved to results/multi_seed_connect4.json
+  Saved: plots/connect4_multi_seed.png
+
+Multi-seed evaluation complete.

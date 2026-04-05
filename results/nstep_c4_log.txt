@@ -1,0 +1,73 @@
+  [--reset] Clearing all nstep checkpoints for a fresh run.
+  [Connect4] Auto-setting curriculum switch to ep 25,000
+
+============================================================
+  N-step DQN Comparison -- Connect4
+  Episodes per variant : 50,000
+  Seed                 : 42
+  Curriculum switch    : ep 25,000
+  Checkpoints saved to : models/nstep_ckpt_connect4_n*.pt
+============================================================
+
+  [1/3] n=1 (standard)
+    [ 5000/50000] win=0.095  eps=0.2194  139s [phase1-random]  [ckpt saved]
+    [10000/50000] win=0.035  eps=0.0500  286s [phase1-random]  [ckpt saved]
+    [15000/50000] win=0.080  eps=0.0500  419s [phase1-random]  [ckpt saved]
+    [20000/50000] win=0.090  eps=0.0500  550s [phase1-random]  [ckpt saved]
+    [25000/50000] win=0.020  eps=0.0500  663s [phase1-random]  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.070  eps=0.0500  797s [phase2-default]  [ckpt saved]
+    [35000/50000] win=0.225  eps=0.0500  917s [phase2-default]  [ckpt saved]
+    [40000/50000] win=0.330  eps=0.0500  1032s [phase2-default]  [ckpt saved]
+    [45000/50000] win=0.380  eps=0.0500  1139s [phase2-default]  [ckpt saved]
+    [50000/50000] win=0.415  eps=0.0500  1252s [phase2-default]  [ckpt saved]
+    Done -- final win rate: 0.415  (1252s)
+
+  [2/3] n=3 (3-step)
+    [ 5000/50000] win=0.055  eps=0.2437  118s [phase1-random]  [ckpt saved]
+    [10000/50000] win=0.120  eps=0.0652  239s [phase1-random]  [ckpt saved]
+    [15000/50000] win=0.155  eps=0.0500  354s [phase1-random]  [ckpt saved]
+    [20000/50000] win=0.150  eps=0.0500  468s [phase1-random]  [ckpt saved]
+    [25000/50000] win=0.125  eps=0.0500  578s [phase1-random]  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.300  eps=0.0500  702s [phase2-default]  [ckpt saved]
+    [35000/50000] win=0.370  eps=0.0500  815s [phase2-default]  [ckpt saved]
+    [40000/50000] win=0.485  eps=0.0500  923s [phase2-default]  [ckpt saved]
+    [45000/50000] win=0.395  eps=0.0500  1031s [phase2-default]  [ckpt saved]
+    [50000/50000] win=0.485  eps=0.0500  1134s [phase2-default]  [ckpt saved]
+    Done -- final win rate: 0.485  (1134s)
+
+  [3/3] n=5 (5-step)
+    [ 5000/50000] win=0.060  eps=0.2442  112s [phase1-random]  [ckpt saved]
+    [10000/50000] win=0.095  eps=0.0667  220s [phase1-random]  [ckpt saved]
+    [15000/50000] win=0.070  eps=0.0500  326s [phase1-random]  [ckpt saved]
+    [20000/50000] win=0.050  eps=0.0500  426s [phase1-random]  [ckpt saved]
+    [25000/50000] win=0.080  eps=0.0500  524s [phase1-random]  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.300  eps=0.0500  638s [phase2-default]  [ckpt saved]
+    [35000/50000] win=0.330  eps=0.0500  740s [phase2-default]  [ckpt saved]
+    [40000/50000] win=0.370  eps=0.0500  844s [phase2-default]  [ckpt saved]
+    [45000/50000] win=0.450  eps=0.0500  941s [phase2-default]  [ckpt saved]
+    [50000/50000] win=0.415  eps=0.0500  1040s [phase2-default]  [ckpt saved]
+    Done -- final win rate: 0.415  (1040s)
+
+  ------------------------------------------------------------------------------
+  Variant                  Win Rate           95% CI    z vs n=1         p   sig
+  ------------------------------------------------------------------------------
+  n=1 (standard)              0.415 [0.349, 0.484]  (baseline)
+  n=3 (3-step)                0.485 [0.417, 0.554]       -1.41    0.1594    ns
+  n=5 (5-step)                0.415 [0.349, 0.484]       +0.00    1.0000    ns
+  ------------------------------------------------------------------------------
+  (* p<0.05  ** p<0.01  *** p<0.001  ns = not significant vs n=1 baseline)
+
+  Results saved to results/nstep_comparison_connect4.json
+  Saved: plots/connect4_nstep_curves.png
+  Saved: plots/connect4_nstep_bar.png
+
+N-step comparison complete.

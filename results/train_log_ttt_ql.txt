@@ -1,0 +1,35 @@
+
+============================================================
+  Game:           TICTACTOE
+  Agent:          QLEARNING
+  Train opponent: default
+  Eval opponent:  DefaultOpponent(win > block > random)
+  Episodes:       100,000
+============================================================
+
+  [  5000/100000] win=0.540 draw=0.375 loss=0.085 | eps=0.0500 | 1s
+  [ 10000/100000] win=0.535 draw=0.430 loss=0.035 | eps=0.0500 | 2s
+  [ 15000/100000] win=0.570 draw=0.415 loss=0.015 | eps=0.0500 | 3s
+  [ 20000/100000] win=0.505 draw=0.470 loss=0.025 | eps=0.0500 | 4s
+  [ 25000/100000] win=0.505 draw=0.440 loss=0.055 | eps=0.0500 | 5s
+  [ 30000/100000] win=0.565 draw=0.395 loss=0.040 | eps=0.0500 | 7s
+  [ 35000/100000] win=0.565 draw=0.420 loss=0.015 | eps=0.0500 | 8s
+  [ 40000/100000] win=0.605 draw=0.390 loss=0.005 | eps=0.0500 | 9s
+  [ 45000/100000] win=0.600 draw=0.350 loss=0.050 | eps=0.0500 | 10s
+  [ 50000/100000] win=0.595 draw=0.385 loss=0.020 | eps=0.0500 | 12s
+  [ 55000/100000] win=0.585 draw=0.405 loss=0.010 | eps=0.0500 | 13s
+  [ 60000/100000] win=0.620 draw=0.340 loss=0.040 | eps=0.0500 | 14s
+  [ 65000/100000] win=0.630 draw=0.355 loss=0.015 | eps=0.0500 | 16s
+  [ 70000/100000] win=0.590 draw=0.400 loss=0.010 | eps=0.0500 | 17s
+  [ 75000/100000] win=0.630 draw=0.360 loss=0.010 | eps=0.0500 | 19s
+  [ 80000/100000] win=0.615 draw=0.345 loss=0.040 | eps=0.0500 | 20s
+  [ 85000/100000] win=0.625 draw=0.355 loss=0.020 | eps=0.0500 | 21s
+  [ 90000/100000] win=0.610 draw=0.375 loss=0.015 | eps=0.0500 | 23s
+  [ 95000/100000] win=0.620 draw=0.365 loss=0.015 | eps=0.0500 | 25s
+  [100000/100000] win=0.580 draw=0.400 loss=0.020 | eps=0.0500 | 26s
+
+Model saved to: models/qlearning_tictactoe.pkl
+Training history saved to: results\qlearning_tictactoe_history.json
+
+Training completed in 26.1s  (0.4 min)
+Final win rate vs DefaultOpponent: 0.580

@@ -1,0 +1,58 @@
+
+============================================================
+  Evaluating CONNECT4  (200 games/matchup)
+============================================================
+
+  Agents: ['Minimax+AB(d=6)', 'MCTS(300)', 'Q-learning', 'DQN(CNN)']
+
+  [A] vs DefaultOpponent (200 games each)
+    Minimax+AB(d=6)... W=1.000 [0.981,1.000]  D=0.000 [0.000,0.019]  L=0.000 [0.000,0.019]  (95% CI, n=200)
+    MCTS(300)... W=0.970 [0.936,0.986]  D=0.005 [0.001,0.028]  L=0.025 [0.011,0.057]  (95% CI, n=200)
+    Q-learning... W=0.010 [0.003,0.036]  D=0.000 [0.000,0.019]  L=0.990 [0.964,0.997]  (95% CI, n=200)
+    DQN(CNN)... W=0.745 [0.680,0.800]  D=0.025 [0.011,0.057]  L=0.230 [0.177,0.293]  (95% CI, n=200)
+
+  [B] Round-robin tournament (100 games per pair)
+  Minimax+AB(d=6) vs MCTS(300)...
+  Minimax+AB(d=6) vs Q-learning...
+  Minimax+AB(d=6) vs DQN(CNN)...
+  MCTS(300) vs Q-learning...
+  MCTS(300) vs DQN(CNN)...
+  Q-learning vs DQN(CNN)...
+
+  [B2] Pairwise win-rate significance (two-proportion z-test)
+    Minimax+AB(d=6)      vs MCTS(300)             W=0.930 vs 0.070  z=+12.16  p=0.0000  ***
+    Minimax+AB(d=6)      vs Q-learning            W=1.000 vs 0.000  z=+14.14  p=0.0000  ***
+    Minimax+AB(d=6)      vs DQN(CNN)              W=1.000 vs 0.000  z=+14.14  p=0.0000  ***
+    MCTS(300)            vs Q-learning            W=1.000 vs 0.000  z=+14.14  p=0.0000  ***
+    MCTS(300)            vs DQN(CNN)              W=0.970 vs 0.030  z=+13.29  p=0.0000  ***
+    Q-learning           vs DQN(CNN)              W=0.000 vs 1.000  z=-14.14  p=0.0000  ***
+
+  [B3] Elo ratings (K=32, initial=1500, 100 games/pair)
+    # 1  Minimax+AB(d=6)            Elo=2104.9
+    # 2  MCTS(300)                  Elo=1736.3
+    # 3  DQN(CNN)                   Elo=1326.2
+    # 4  Q-learning                 Elo=832.6
+
+  [Note] Q-learning state-space coverage:
+    Q-table: 418,376 states visited  (TTT coverage 100.0%,  C4 coverage 9.23e-06%)
+    Tabular Q-learning cannot converge on Connect4 (~4.5T states).
+    Zero or near-zero win rate is expected behaviour.
+    See agents/qlearning.py docstring for analysis.
+
+  [C] Algorithm feature matrix (RL agents)
+  Feature                 Q-learning    DQN(CNN)
+  ----------------------------------------------
+  Double DQN                     --          Y  
+  Dueling                        --          Y  
+  PER                            --          Y  
+  Soft-tau update                --          Y  
+  Huber loss                     --          Y  
+  N-step TD                      --          N  
+  CNN backbone                   --          Y  
+  Saved plot: plots/connect4_vs_default.png
+  Saved plot: plots/connect4_heatmap.png
+
+  Results saved to results/eval_connect4.json
+  Saved plot: plots/connect4_training_curves.png
+
+Evaluation complete.

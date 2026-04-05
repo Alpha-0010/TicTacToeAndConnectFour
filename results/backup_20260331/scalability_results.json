@@ -1,0 +1,130 @@
+{
+  "depth_sweep": {
+    "1": {
+      "plain": {
+        "nodes_visited": 14,
+        "elapsed_seconds": 0.0020017623901367188,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": false,
+        "max_depth": 1
+      },
+      "alpha_beta": {
+        "nodes_visited": 14,
+        "elapsed_seconds": 0.0009984970092773438,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": true,
+        "max_depth": 1
+      }
+    },
+    "2": {
+      "plain": {
+        "nodes_visited": 63,
+        "elapsed_seconds": 0.005002498626708984,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": false,
+        "max_depth": 2
+      },
+      "alpha_beta": {
+        "nodes_visited": 27,
+        "elapsed_seconds": 0.0009975433349609375,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": true,
+        "max_depth": 2
+      }
+    },
+    "3": {
+      "plain": {
+        "nodes_visited": 406,
+        "elapsed_seconds": 0.03351473808288574,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": false,
+        "max_depth": 3
+      },
+      "alpha_beta": {
+        "nodes_visited": 88,
+        "elapsed_seconds": 0.00599980354309082,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": true,
+        "max_depth": 3
+      }
+    },
+    "4": {
+      "plain": {
+        "nodes_visited": 2807,
+        "elapsed_seconds": 0.29299378395080566,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": false,
+        "max_depth": 4
+      },
+      "alpha_beta": {
+        "nodes_visited": 184,
+        "elapsed_seconds": 0.009000539779663086,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": true,
+        "max_depth": 4
+      }
+    },
+    "5": {
+      "plain": {
+        "nodes_visited": 19614,
+        "elapsed_seconds": 2.114020586013794,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": false,
+        "max_depth": 5
+      },
+      "alpha_beta": {
+        "nodes_visited": 650,
+        "elapsed_seconds": 0.04600691795349121,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": true,
+        "max_depth": 5
+      }
+    },
+    "6": {
+      "plain": {
+        "nodes_visited": 137263,
+        "elapsed_seconds": 14.482840299606323,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": false,
+        "max_depth": 6
+      },
+      "alpha_beta": {
+        "nodes_visited": 1532,
+        "elapsed_seconds": 0.1105189323425293,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": true,
+        "max_depth": 6
+      }
+    },
+    "7": {
+      "plain": {
+        "nodes_visited": 147530,
+        "elapsed_seconds": 15.000521183013916,
+        "timed_out": true,
+        "move": 3,
+        "use_alpha_beta": false,
+        "max_depth": 7
+      },
+      "alpha_beta": {
+        "nodes_visited": 5672,
+        "elapsed_seconds": 0.5178656578063965,
+        "timed_out": false,
+        "move": 3,
+        "use_alpha_beta": true,
+        "max_depth": 7
+      }
+    }
+  }
+}

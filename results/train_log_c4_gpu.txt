@@ -1,0 +1,23 @@
+
+============================================================
+  Game:           CONNECT4
+  Agent:          DQN (CNN)
+  Train opponent: random
+  Eval opponent:  DefaultOpponent(win > block > random)
+  Episodes:       200,000
+============================================================
+
+  [ 10000/200000] win=0.115 draw=0.005 loss=0.880 | eps=0.0567 | 423s  [ckpt saved]
+  [ 20000/200000] win=0.115 draw=0.000 loss=0.885 | eps=0.0500 | 855s  [ckpt saved]
+  [ 30000/200000] win=0.130 draw=0.005 loss=0.865 | eps=0.0500 | 1277s  [ckpt saved]
+  [ 40000/200000] win=0.070 draw=0.000 loss=0.930 | eps=0.0500 | 1674s  [ckpt saved]
+  [ 50000/200000] win=0.045 draw=0.000 loss=0.955 | eps=0.0500 | 2020s  [ckpt saved]
+  [ 60000/200000] win=0.085 draw=0.000 loss=0.915 | eps=0.0500 | 2356s  [ckpt saved]
+  [ 70000/200000] win=0.085 draw=0.000 loss=0.915 | eps=0.0500 | 2683s  [ckpt saved]
+  [ 80000/200000] win=0.100 draw=0.005 loss=0.895 | eps=0.0500 | 2993s  [ckpt saved]
+  [ 90000/200000] win=0.040 draw=0.000 loss=0.960 | eps=0.0500 | 3289s  [ckpt saved]
+  [100000/200000] win=0.085 draw=0.000 loss=0.915 | eps=0.0500 | 3583s  [ckpt saved]
+  [110000/200000] win=0.110 draw=0.000 loss=0.890 | eps=0.0500 | 3878s  [ckpt saved]
+  [120000/200000] win=0.095 draw=0.000 loss=0.905 | eps=0.0500 | 4165s  [ckpt saved]
+  [130000/200000] win=0.075 draw=0.005 loss=0.920 | eps=0.0500 | 4453s  [ckpt saved]
+  [140000/200000] win=0.075 draw=0.000 loss=0.925 | eps=0.0500 | 4738s  [ckpt saved]

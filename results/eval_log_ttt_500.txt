@@ -1,0 +1,73 @@
+
+============================================================
+  Evaluating TICTACTOE  (500 games/matchup)
+============================================================
+
+  Agents: ['Minimax', 'Minimax+AB', 'MCTS(1000)', 'Q-learning', 'DQN']
+
+  [A] vs DefaultOpponent (500 games each)
+    Minimax... W=0.284 [0.246,0.325]  D=0.716 [0.675,0.754]  L=0.000 [0.000,0.008]  (95% CI, n=500)
+    Minimax+AB... W=0.296 [0.258,0.337]  D=0.704 [0.663,0.742]  L=0.000 [0.000,0.008]  (95% CI, n=500)
+    MCTS(1000)... W=0.336 [0.296,0.379]  D=0.658 [0.615,0.698]  L=0.006 [0.002,0.017]  (95% CI, n=500)
+    Q-learning... W=0.614 [0.571,0.656]  D=0.358 [0.317,0.401]  L=0.028 [0.017,0.046]  (95% CI, n=500)
+    DQN... W=0.654 [0.611,0.694]  D=0.316 [0.277,0.358]  L=0.030 [0.018,0.049]  (95% CI, n=500)
+
+  [B] Round-robin tournament (100 games per pair)
+  Minimax vs Minimax+AB...
+  Minimax vs MCTS(1000)...
+  Minimax vs Q-learning...
+  Minimax vs DQN...
+  Minimax+AB vs MCTS(1000)...
+  Minimax+AB vs Q-learning...
+  Minimax+AB vs DQN...
+  MCTS(1000) vs Q-learning...
+  MCTS(1000) vs DQN...
+  Q-learning vs DQN...
+
+  [B2] Pairwise win-rate significance (two-proportion z-test)
+    Minimax              vs Minimax+AB            W=0.000 vs 0.000  z=+0.00  p=1.0000  ns
+    Minimax              vs MCTS(1000)            W=0.000 vs 0.000  z=+0.00  p=1.0000  ns
+    Minimax              vs Q-learning            W=0.000 vs 0.000  z=+0.00  p=1.0000  ns
+    Minimax              vs DQN                   W=0.000 vs 0.000  z=+0.00  p=1.0000  ns
+    Minimax+AB           vs MCTS(1000)            W=0.010 vs 0.000  z=+1.00  p=0.3161  ns
+    Minimax+AB           vs Q-learning            W=0.000 vs 0.000  z=+0.00  p=1.0000  ns
+    Minimax+AB           vs DQN                   W=0.000 vs 0.000  z=+0.00  p=1.0000  ns
+    MCTS(1000)           vs Q-learning            W=0.010 vs 0.000  z=+1.00  p=0.3161  ns
+    MCTS(1000)           vs DQN                   W=0.070 vs 0.020  z=+1.71  p=0.0881  ns
+    Q-learning           vs DQN                   W=0.500 vs 0.500  z=+0.00  p=1.0000  ns
+
+  [B3] Elo ratings (K=32, initial=1500, 100 games/pair)
+    # 1  MCTS(1000)                 Elo=1503.8
+    # 2  Minimax+AB                 Elo=1500.6
+    # 3  Minimax                    Elo=1499.9
+    # 4  Q-learning                 Elo=1499.2
+    # 5  DQN                        Elo=1496.4
+
+  [Note] Elo ratings are tightly clustered (spread=7 pts).
+         This is expected for near-draw games (e.g. TicTacToe with optimal play):
+         Minimax forces draws against all opponents, leaving little signal
+         for Elo to differentiate. Connect4 Elo shows clearer separation.
+
+  [Note] Q-learning state-space coverage:
+    Q-table: 1,722 states visited  (TTT coverage 31.4%,  C4 coverage 3.80e-08%)
+    Tabular Q-learning cannot converge on Connect4 (~4.5T states).
+    Zero or near-zero win rate is expected behaviour.
+    See agents/qlearning.py docstring for analysis.
+
+  [C] Algorithm feature matrix (RL agents)
+  Feature                 Q-learning         DQN
+  ----------------------------------------------
+  Double DQN                     --          Y  
+  Dueling                        --          Y  
+  PER                            --          Y  
+  Soft-tau update                --          Y  
+  Huber loss                     --          Y  
+  N-step TD                      --         n=1 
+  CNN backbone                   --          N  
+  Saved plot: plots/tictactoe_vs_default.png
+  Saved plot: plots/tictactoe_heatmap.png
+
+  Results saved to results/eval_tictactoe.json
+  Saved plot: plots/tictactoe_training_curves.png
+
+Evaluation complete.

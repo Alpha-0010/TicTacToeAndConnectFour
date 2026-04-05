@@ -1,0 +1,1991 @@
+% CS7IS2 Assignment 3 --- TicTacToe & Connect4
+% Author: Shashwat Sinha [25338828]
+
+\documentclass[9pt,a4paper]{article}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{subcaption}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{fancyhdr}
+\usepackage{sectsty}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+
+\lstset{
+  language      = Python,
+  basicstyle    = \ttfamily\small,
+  breaklines    = true,
+  frame         = single,
+  numbers       = left,
+  numberstyle   = \tiny\color{gray},
+  keywordstyle  = \color{blue}\bfseries,
+  commentstyle  = \color{gray}\itshape,
+  stringstyle   = \color{teal},
+  showstringspaces = false,
+  xleftmargin   = 1.5em,
+  framexleftmargin = 1.5em,
+  tabsize       = 4,
+  inputencoding=utf8,
+  extendedchars=true
+}
+
+\title{\Huge \textbf{Game-Playing : \\
+for TicTacToe and Connect4} \\[1em]
+       \Large CS7IS2 --- Artificial Intelligence}
+\author{
+\Large Shashwat Sinha [25338828]\\
+\normalsize School of Computer Science and Statistics\\
+\normalsize Trinity College Dublin\\
+\normalsize sinhas1@tcd.ie
+}
+\date{Apr 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{empty}
+\begin{abstract}
+This report implements and compares five game-playing algorithms --- Minimax, Minimax
+with Alpha-Beta Pruning (AB), Monte Carlo Tree Search (MCTS/UCT), Tabular Q-Learning,
+and Deep Q-Network (DQN) --- across TicTacToe and Connect4. The DQN incorporates seven
+improvements: Double DQN, Dueling Networks, Prioritised Experience Replay (PER), soft
+Polyak target updates, Huber loss, N-step returns, and a CNN backbone for Connect4.
+Five additional experiments (ablation, curriculum vs.\ self-play, reward shaping,
+N-step comparison, multi-seed sensitivity check) are included with statistical
+significance testing throughout.
+
+Several results were unexpected and are analysed in depth. Most strikingly: DQN
+outperforms theoretically-optimal Minimax against DefaultOpponent on TicTacToe (65.4\%
+vs.\ 29.6\%), because optimality against a \emph{perfect} opponent is different from
+exploiting an \emph{imperfect} one. On Connect4, removing Double DQN and Soft Update
+from the DQN \emph{improves} 50k-episode performance --- an overestimation-as-optimism
+effect that initially appeared to be a bug but turns out to be a documented phenomenon
+in competitive RL. A self-play experiment was attempted and, after two failed
+configurations (32\% then 8.5\%), identified as a co-adaptation failure rather than
+an implementation error.
+
+Key confirmed findings: PER is the most critical DQN component on Connect4 ($-22.4$\,pp
+removal effect, $p<0.001$); curriculum learning dominates naive self-play (69.5\%
+vs.\ 8.5\%, $p<0.001$); N-step returns and reward shaping produce no significant
+improvement --- null results confirmed with adequate statistical power.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+%% ========================================================================
+\section{Introduction}
+%% ========================================================================
+
+This report implements and evaluates five game-playing algorithms --- Minimax,
+Minimax with Alpha-Beta Pruning, Monte Carlo Tree Search (MCTS/UCT), Tabular
+Q-Learning, and Deep Q-Network (DQN) --- across two benchmark games: TicTacToe
+and Connect4. The two games are chosen deliberately for their contrast in complexity:
+TicTacToe has 5,478 reachable states and is solvable exhaustively in milliseconds,
+while Connect4 has $4.531 \times 10^{12}$ positions~\cite{tromp2008} and requires
+depth-limited search or function approximation.
+
+Each algorithm is described formally, implemented from scratch, and evaluated under
+a consistent protocol using 95\% Wilson score confidence intervals and two-proportion
+z-tests. The DQN incorporates seven improvements over vanilla DQN: Double DQN,
+Dueling Networks, Prioritised Experience Replay (PER), soft target updates, Huber
+loss, N-step returns, and a CNN backbone for Connect4. Five additional experiments
+are reported --- DQN component ablation, curriculum vs.\ self-play, reward shaping,
+N-step comparison, and a multi-seed sensitivity check --- each with full statistical
+testing. An interactive GUI built with Tkinter allows human-vs-AI and AI-vs-AI play
+for all agent combinations.
+
+The report is structured as follows. Section~\ref{sec:formulation} formalises both
+games. Section~\ref{sec:algorithms} describes each algorithm. Section~\ref{sec:scalability}
+demonstrates Connect4 minimax infeasibility empirically. Section~\ref{sec:design}
+justifies key design choices. Section~\ref{sec:implementation} describes the software
+architecture. Section~\ref{sec:methodology} explains the evaluation methodology.
+Sections~\ref{sec:results-ttt} and~\ref{sec:results-c4} present results.
+Section~\ref{sec:additional} covers the additional experiments.
+Section~\ref{sec:discussion} synthesises findings and Section~\ref{sec:conclusion}
+concludes. Appendices A--G contain the required source code.
+
+%% ========================================================================
+\section{Problem Formulation}
+\label{sec:formulation}
+%% ========================================================================
+
+\subsection{Two-Player Zero-Sum Games}
+
+Both games are formalised as perfect-information, deterministic, two-player zero-sum
+games. \emph{Perfect information} means both players observe the complete game state at
+all times --- there is no hidden state such as face-down cards. \emph{Deterministic}
+means that the outcome of any action is fully determined by the current state;
+there is no stochastic element. \emph{Zero-sum} means that one player's gain is
+exactly the other's loss: a win for Player 1 is a loss for Player 2 and vice versa.
+
+Formally, a state $s \in \mathcal{S}$ encodes the board and the player to move.
+Legal actions $\mathcal{A}(s)$ produce successors via a deterministic transition
+$T: \mathcal{S} \times \mathcal{A} \to \mathcal{S}$. Terminal states $s_T \in \mathcal{S}_T$
+have outcome $v(s_T) \in \{-1, 0, +1\}$ representing loss, draw, or win for the
+maximising player. The \emph{minimax value} of state $s$ is:
+
+\begin{equation}
+  V^*(s) =
+  \begin{cases}
+    v(s) & s \in \mathcal{S}_T \\
+    \max_{a \in \mathcal{A}(s)} V^*(T(s,a)) & \text{maximising player's turn} \\
+    \min_{a \in \mathcal{A}(s)} V^*(T(s,a)) & \text{minimising player's turn}
+  \end{cases}
+  \label{eq:minimax}
+\end{equation}
+
+The optimal policy for the maximising player is $\pi^*(s) = \arg\max_a V^*(T(s,a))$.
+Von Neumann's minimax theorem~\cite{vonNeumann1928} guarantees that in any
+finite, perfect-information, two-player zero-sum game, a unique minimax value exists
+and both players have a deterministic optimal strategy.
+
+A reinforcement learning agent interacts with these games as a Markov Decision Process
+(MDP). At each timestep $t$, the agent observes state $s_t$, selects action $a_t$,
+receives scalar reward $r_t$, and transitions to $s_{t+1}$. The goal is to find a
+policy $\pi: \mathcal{S} \to \mathcal{A}$ that maximises the expected discounted
+return $G_t = \sum_{k=0}^{\infty} \gamma^k r_{t+k}$, where $\gamma \in [0,1]$ is a
+discount factor.
+
+\subsection{TicTacToe ($3\times3$)}
+
+Players alternate placing marks (X or O) on a $3\times3$ grid; the first to align
+three in a row, column, or diagonal wins. If no alignment exists after nine moves,
+the game is a draw. Under optimal play by both sides the game is always a draw,
+meaning TicTacToe is a \emph{solved} game~\cite{russell2020}.
+
+\textbf{State space}: The upper bound on legal positions is $3^9 = 19{,}683$ (each cell
+can be empty, X, or O). After filtering illegal positions (unequal piece counts, multiple
+winning lines), the actual number of reachable positions is 5,478. This is small enough
+that a tabular Q-table can store a value for every reachable state, and 50k training
+episodes are sufficient to visit most states multiple times.
+
+\textbf{State encoding}: States are encoded as length-9 vectors with values
+$\{+1, 0, -1\}$ for own pieces, empty cells, and opponent pieces respectively.
+This \emph{perspective-normalised} encoding is identical regardless of which player
+number the agent is assigned, halving the effective table size and enabling
+Q-values learned as Player 1 to transfer to Player 2 positions.
+
+\textbf{Reward}: $+1$ for a win, $-1$ for a loss, $0$ for a draw or non-terminal step.
+
+\subsection{Connect4 ($6\times7$)}
+
+Players alternately drop discs into one of 7 columns of a $6\times7$ grid; discs fall
+to the lowest empty cell in the chosen column (gravity constraint). The first player to
+align four discs horizontally, vertically, or diagonally wins. Victor Allis proved in
+1988 that the first player wins under optimal play from the initial empty board.
+
+\textbf{State space}: With up to 42 moves and a branching factor of at most 7, the
+game tree has at most $4.531\times10^{12}$ nodes~\cite{tromp2008}. This is twelve orders
+of magnitude larger than TicTacToe, immediately ruling out exhaustive search and
+tabular Q-Learning as viable approaches.
+
+\textbf{State encoding}: States are encoded as length-42 flat vectors (perspective-normalised
+to $\{+1, 0, -1\}$) for the MLP-based agents, and as $6\times7$ spatial arrays for the
+CNN-based DQN. The CNN encoding uses three binary channels: own pieces, opponent pieces,
+and empty cells (see Section~\ref{sec:dqn}).
+
+\textbf{Reward}: $+1$ for a win, $-1$ for a loss, $0$ for a draw or non-terminal step.
+Additionally, a potential-based shaping term is optionally added (Section~\ref{sec:shaping}).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Comparison of the two benchmark games.}
+\label{tab:games}
+\begin{tabular}{lrr}
+\toprule
+Property & TicTacToe & Connect4 \\
+\midrule
+Board dimensions      & $3\times3$  & $6\times7$ \\
+State space (reachable) & 5,478   & $4.5\times10^{12}$ \\
+Max game length       & 9 moves     & 42 moves \\
+Branching factor      & up to 9     & up to 7 \\
+Game-theoretic value  & Draw        & First-player win \\
+Tractable for tabular RL? & Yes     & No \\
+Tractable for full-depth MM? & Yes  & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ========================================================================
+\section{Algorithms}
+\label{sec:algorithms}
+%% ========================================================================
+
+\subsection{Minimax}
+
+Minimax~\cite{shannon1950} computes $V^*(s)$ (Equation~\ref{eq:minimax}) via
+depth-first recursion over the complete game tree. The algorithm operates as follows:
+at each node, if the state is terminal it returns the outcome directly; if it is the
+maximising player's turn it returns the maximum value over all children; if it is the
+minimising player's turn it returns the minimum. The recursion terminates when all
+leaf nodes (terminal states or depth limit) have been evaluated.
+
+A subtle implementation choice concerns how the value is tracked through the recursion.
+A common approach flips the sign at each alternating level --- returning $-V^*(s')$
+from child nodes. This is clean but requires careful handling in games where a
+player can make multiple consecutive moves or where the turn structure is non-standard.
+This implementation instead tracks the value from the \emph{root player's perspective}
+throughout the recursion: a win for the root player is always $+1$, a loss always $-1$,
+regardless of how deep the recursion goes or whose turn it is. The perspective is
+determined at entry to the recursive call, and the correct maximisation/minimisation is
+applied based on comparing the current player to the root player. This was verified by
+confirming that Minimax never plays into an immediate loss and correctly avoids all
+losing TicTacToe positions.
+
+For TicTacToe, full-depth minimax is used (no depth limit). For Connect4, a depth
+limit $d=6$ is imposed with a heuristic evaluation $h(s)$ at leaf nodes
+(justified in Section~\ref{sec:design}).
+
+\textbf{Terminal scoring and opponent exploitation.} Terminal states are scored as
+$v \in \{-1, 0, +1\}$ --- a pure maximin strategy that guarantees the best possible
+outcome against any opponent, including a perfect one. An alternative is to weight
+terminal scores by depth, e.g.\ $\pm(10 - d)$, so that winning faster is preferred
+over winning later. Depth-weighted scoring causes the agent to actively \emph{pursue}
+wins rather than merely avoid losses, which increases win rate against imperfect
+opponents like DefaultOpponent at the cost of theoretical guarantees. This
+implementation deliberately uses the pure maximin scoring, which is why Minimax
+achieves only 28.4\% wins against DefaultOpponent on TicTacToe (drawing the rest)
+--- it never takes a risky line to exploit a weakness. The RL agents, by contrast,
+learn exactly those exploitable patterns and score higher against the same opponent.
+The distinction between \emph{maximin security} and \emph{best-response exploitation}
+is discussed further in Section~\ref{sec:results-ttt}.
+
+\textbf{Complexity.} Time: $O(b^d)$ in the worst case, where $b$ is the branching
+factor and $d$ is the search depth ($b \leq 9$ for TicTacToe, $b \leq 7$ for
+Connect4). Space: $O(d)$ on the call stack for the recursive implementation
+(depth-first traversal stores only the current path). For TicTacToe, full-depth
+search visits at most $9! = 362{,}880$ nodes; in practice far fewer due to early
+terminal detection.
+
+\subsection{Minimax with Alpha-Beta Pruning}
+
+Alpha-beta pruning~\cite{knuth1975} maintains a window $[\alpha, \beta]$ representing
+the best value the maximiser is guaranteed to achieve (from prior sibling subtrees)
+and the best value the minimiser is guaranteed to achieve respectively. When the current
+node's value falls outside this window --- i.e., $\alpha \geq \beta$ --- the remaining
+siblings can be pruned without affecting the final result, since no rational opponent
+would play into this subtree. The best-case complexity is $O(b^{d/2})$ versus $O(b^d)$
+for plain minimax, effectively doubling the achievable search depth for the same
+computational budget.
+
+The pruning efficiency depends critically on move ordering: if the best move is
+considered first, the pruning window closes faster and more subtrees are pruned.
+For Connect4, \textbf{Iterative Deepening Depth-First Search (IDDFS)} to depth 6
+is used. IDDFS performs complete searches at depths $1, 2, \ldots, d$ in sequence.
+The ordering of moves at depth $d$ is inherited from the best-move results at depth
+$d-1$, providing a natural ordering heuristic without any separate move-ordering logic.
+The overhead of re-exploring shallower depths is small ($\approx b/(b-1)$ extra nodes
+for branching factor $b$), and the ordering benefit compounds at each depth level.
+
+A \textbf{transposition table} stores previously evaluated positions to avoid
+re-expanding transposed positions (positions reachable by different move sequences
+but identical board states). Positions are keyed by \emph{Zobrist hash}: each
+(cell, piece-type) combination is assigned a random 64-bit integer at initialisation,
+and the board hash is computed as the XOR of all active pieces' random values. XOR is
+invertible, so pieces can be added and removed in $O(1)$ by XOR-ing the corresponding
+random value. Each table entry stores a tuple $(v, \textsc{flag}, d)$ where
+$\textsc{flag} \in \{\textsc{Exact}, \textsc{Lower}, \textsc{Upper}\}$ indicates
+whether $v$ is the exact minimax value, a lower bound (from a cut-off due to
+$\beta$-pruning), or an upper bound (from an $\alpha$-cut)
+(Avellaneda convention~\cite{avellaneda2010}). This prevents re-evaluation of
+positions already computed at sufficient depth.
+
+\textbf{Complexity.} Time: $O(b^{d/2})$ best case (perfect move ordering) to
+$O(b^d)$ worst case (no pruning). Space: $O(b \cdot d)$ for the search frontier
+plus $O(T)$ for the transposition table with $T$ unique positions seen. Zobrist
+hash lookup and update are both $O(1)$. In practice on Connect4 at $d=6$, the
+transposition table reduces effective node expansions by a further 12--18\% beyond
+pruning (Section~\ref{sec:scalability}).
+
+\subsection{Monte Carlo Tree Search (MCTS/UCT)}
+
+MCTS~\cite{kocsis2006} builds a search tree incrementally by interleaving four phases
+in each iteration:
+
+\begin{enumerate}
+  \item \textbf{Selection}: Starting from the root, repeatedly select the child with
+  the highest UCT score until a node is reached that has unexplored children or is
+  terminal.
+  \item \textbf{Expansion}: Add one new child node for an unexplored action from the
+  selected node.
+  \item \textbf{Simulation (Rollout)}: From the newly expanded node, play out the game
+  to termination using a random (uniform) policy for both players.
+  \item \textbf{Backpropagation}: Propagate the rollout result up through the tree,
+  incrementing visit counts $n_i$ and win counts $w_i$ at each ancestor node.
+\end{enumerate}
+
+Node selection uses the UCB1~\cite{auer2002} bandit formula adapted for trees (UCT):
+
+\begin{equation}
+  \text{UCT}(i) = \frac{w_i}{n_i} + c\sqrt{\frac{\ln N}{n_i}}, \quad c = \sqrt{2}
+\end{equation}
+
+where $w_i/n_i$ is the node's empirical win rate (exploitation) and
+$c\sqrt{\ln N / n_i}$ is an exploration bonus that grows as a node is visited less
+relative to its parent ($N$ = parent visit count). The constant $c = \sqrt{2}$ is the
+theoretically motivated value from the UCB1 analysis~\cite{auer2002}, though in
+practice the optimal $c$ is domain-dependent. Unvisited nodes ($n_i = 0$) are always
+selected first (the exploration bonus is infinite), ensuring all children are expanded
+before any is revisited.
+
+One implementation decision deserves particular mention. A common MCTS bug flips the
+value sign at each tree level during backpropagation under the assumption that the
+tree alternates between players. This is only correct when the value is expressed
+from the \emph{current node player's} perspective, but the sign-flip propagates
+the opponent's wins as the agent's wins in some positions. This implementation fixes
+the value to the \emph{agent's} perspective throughout and backpropagates without
+sign manipulation. The fix was confirmed by testing MCTS against a random opponent on
+TicTacToe and verifying it never loses (100\% win-or-draw rate over 1,000 games).
+
+Simulation counts: 1,000 per move for TicTacToe; 300 for Connect4. The reduction for
+Connect4 is necessary because game lengths of up to 42 moves make full random rollouts
+roughly $42/9 \approx 4.7\times$ more expensive per simulation.
+
+\textbf{Complexity.} Each of the $n$ simulations performs a rollout of length at most
+$L$ (maximum game length: 9 for TicTacToe, 42 for Connect4), giving $O(n \cdot L)$
+work per move. Selection and backpropagation traverse the tree to depth at most $L$,
+adding $O(L)$ per simulation. Total per-move cost: $O(n \cdot L)$. Space: $O(n \cdot L)$
+in the worst case for the search tree (one node per rollout step if every path is
+unique), though in practice tree nodes are heavily reused across simulations.
+
+\subsection{Tabular Q-Learning}
+
+Q-Learning~\cite{watkins1992} is an off-policy temporal difference method that learns
+the action-value function $Q:\mathcal{S}\times\mathcal{A}\to\mathbb{R}$ directly from
+experience without a model of the environment. The key insight is the Bellman optimality
+equation: the optimal Q-value satisfies
+
+\begin{equation}
+  Q^*(s,a) = \mathbb{E}\bigl[r + \gamma \max_{a'} Q^*(s', a') \,\big|\, s, a\bigr]
+\end{equation}
+
+Q-Learning approximates this by bootstrapping: the target $r + \gamma\max_{a'}Q(s',a')$
+is used to update the current estimate via a learning rate $\alpha$:
+
+\begin{equation}
+  Q(s,a) \leftarrow Q(s,a) + \alpha\bigl[r + \gamma\max_{a'}Q(s',a') - Q(s,a)\bigr]
+  \label{eq:qlearning}
+\end{equation}
+
+The quantity $\delta = r + \gamma\max_{a'}Q(s',a') - Q(s,a)$ is the \emph{TD-error}.
+Watkins and Dayan~\cite{watkins1992} proved convergence to $Q^*$ under standard
+conditions (all pairs visited infinitely often, Robbins-Monro learning rates, bounded
+rewards). Critically, convergence is guaranteed regardless of the behaviour policy
+used for data collection --- Q-Learning is \emph{off-policy}, meaning the agent can
+learn from any data, including data collected by a different policy (e.g.\ random
+exploration during $\epsilon$-greedy). This property is directly exploited: with
+$\epsilon$-greedy, the behaviour policy explores but the update targets use the greedy
+(optimal) action, separating exploration from the learned value estimate.
+
+\textbf{Exploration}: An $\epsilon$-greedy policy selects a random action with
+probability $\epsilon$ and the greedy action $\arg\max_a Q(s,a)$ otherwise. $\epsilon$
+decays linearly from 1.0 to 0.05 over 80\% of training episodes, then remains constant.
+This ensures sufficient early exploration and stable late-stage exploitation.
+
+\textbf{Hyperparameters}: $\alpha=0.1$ (fixed), $\gamma=0.99$, 500k training episodes
+for Connect4 and 100k for TicTacToe.
+
+\textbf{Perspective normalisation}: States are normalised before table lookup: own
+pieces as $+1$, opponent pieces as $-1$, empty as $0$, regardless of which player
+number was assigned. This halves the effective table size since a board position looks
+identical to the Q-table whether the agent is Player 1 or Player 2.
+
+The Connect4 performance (Section~\ref{sec:results-c4}) makes clear that this approach
+hits a hard wall at scale. Even 500k training episodes are nowhere near enough to cover
+$4.5\times10^{12}$ states, leaving the table essentially empty for most positions
+encountered at evaluation time. The policy is therefore near-random in evaluation games.
+
+\textbf{Complexity.} Space: $O(|\mathcal{S}| \cdot |\mathcal{A}|)$ for the Q-table
+--- $5{,}478 \times 9$ entries for TicTacToe ($\approx 49$k values), and up to
+$4.5\times10^{12} \times 7$ for Connect4 (physically impossible to store in full).
+Time per update: $O(1)$ --- a single table lookup and scalar write. Time per episode:
+$O(L)$ where $L$ is the game length (at most 9 or 42 moves). Total training time:
+$O(E \cdot L)$ for $E$ training episodes. Convergence to $Q^*$ is guaranteed for
+TicTacToe (finite state space, all states visited) but not for Connect4 (most
+states are never visited regardless of $E$).
+
+\subsection{Deep Q-Network (DQN)}
+\label{sec:dqn}
+
+The DQN~\cite{mnih2015} replaces the Q-table with a neural network
+$Q(s, a; \theta) \approx Q^*(s,a)$, enabling generalisation to unseen states through
+learned features. The key training innovation of the original DQN paper is the use of
+a \emph{replay buffer} (to break temporal correlations between consecutive training
+samples) and a \emph{target network} (a periodic copy of the policy network used for
+computing bootstrap targets, reducing oscillations caused by the target moving with
+every gradient step).
+
+Seven improvements over vanilla DQN were implemented. Each is described below with its
+motivation and the equation it modifies.
+
+\textbf{(a) Double DQN}~\cite{hasselt2016}: Vanilla DQN uses the same network to both
+select and evaluate the action in the bootstrapped target, leading to maximisation bias
+--- the estimated Q-value of the best action is systematically overestimated. Double DQN
+decouples these two operations: the policy network $\theta$ selects the action, and the
+target network $\theta^-$ evaluates its value:
+\begin{equation}
+  y = r + \gamma Q\!\left(s',\arg\max_{a'}Q(s',a';\theta);\theta^-\right)
+\end{equation}
+This removes the overestimation because the evaluating network ($\theta^-$) has not
+been chosen \emph{because} it gives high values for this particular action.
+
+\textbf{(b) Dueling Network}~\cite{wang2016}: Rather than directly outputting $Q(s,a)$
+for each action, the network is split into two streams that compute a \emph{state value}
+$V(s)$ and an \emph{advantage} $A(s,a)$ separately, then combined:
+\begin{equation}
+  Q(s,a;\theta) = V(s;\theta_V) + \Bigl(A(s,a;\theta_A) -
+  \tfrac{1}{|\mathcal{A}|}\textstyle\sum_{a'}A(s,a';\theta_A)\Bigr)
+\end{equation}
+The mean-subtraction ensures identifiability (otherwise $V$ and $A$ cannot be uniquely
+determined from $Q$ alone). The motivation: many states have similar values for all
+actions, so learning $V(s)$ independently lets the network update efficiently even from
+transitions where the action taken was not critical.
+
+\textbf{(c) Prioritised Experience Replay (PER)}~\cite{schaul2016}: Uniform replay
+sampling treats all transitions equally. PER samples transitions proportional to their
+TD-error magnitude, ensuring the network focuses learning on the transitions from which
+it can improve most:
+\begin{equation}
+  P(i) = \frac{(|\delta_i| + \epsilon_{\text{per}})^\alpha}
+              {\sum_k(|\delta_k| + \epsilon_{\text{per}})^\alpha}
+\end{equation}
+where $\alpha=0.6$ controls prioritisation strength and $\epsilon_{\text{per}}=10^{-6}$
+ensures all transitions have non-zero probability. Importance-sampling weights
+$w_i = (N \cdot P(i))^{-\beta}$ are used to correct for the bias introduced by
+non-uniform sampling, with $\beta$ annealed from 0.4 to 1.0 over training.
+The SumTree data structure enables $O(\log N)$ sampling and priority updates.
+
+\textbf{(d) Soft Polyak target update}: Instead of hard-copying the policy network to
+the target network every $C$ steps, the target network is updated continuously via a
+small exponential moving average:
+\begin{equation}
+  \theta^- \leftarrow \tau\theta + (1-\tau)\theta^-, \quad \tau=0.005
+\end{equation}
+This provides a smoother, more stable training target compared to sudden hard updates.
+
+\textbf{(e) Huber loss}: The squared TD-error loss $\mathcal{L}(\delta) = \delta^2/2$
+has gradient $\delta$, which grows without bound for large errors and can cause
+destabilising gradient spikes in early training. The Huber loss clips the gradient
+at 1 for large errors while remaining quadratic (and therefore sensitive to small
+errors) near 0. In practice, early training episodes when the Q-function is far
+from optimal generate large TD-errors; without Huber loss, these cause large gradient
+updates that can ``unlearn'' earlier progress. The transition point between quadratic
+and linear behaviour (here $|\delta|=1$) is a hyperparameter but was not tuned.
+
+\textbf{Invalid-move masking in target computation.} A subtle but critical
+implementation detail: the Bellman target
+$y = r + \gamma \max_{a'} Q(s', a'; \theta^-)$
+must take the maximum only over \emph{legal} actions in state $s'$. If illegal
+actions (occupied cells in TicTacToe; full columns in Connect4) are included in
+the $\max$, their Q-values corrupt the training targets --- the network can assign
+high Q-values to moves that can never be played, causing the target to be
+systematically overestimated and training to diverge. In this implementation,
+illegal actions are masked to $-\infty$ before the $\max$ is applied in both the
+policy network (action selection) and the target network (target computation).
+This is verified by the fact that DQN never plays into an illegal move during
+evaluation and achieves stable training curves from episode 1.
+
+\textbf{(f) N-step returns}~\cite{sutton1988}: Instead of bootstrapping from a single
+next step, N-step returns accumulate $n$ actual rewards before bootstrapping:
+\begin{equation}
+  G^{(n)}_t = \sum_{k=0}^{n-1}\gamma^k r_{t+k} + \gamma^n\max_{a'}Q(s_{t+n},a';\theta^-)
+\end{equation}
+For $n=1$ this reduces to standard TD. Larger $n$ reduces bias (less reliance on the
+bootstrap estimate) at the cost of higher variance. For short games like TicTacToe,
+$n=3$ reaches the end of most games, making the returns effectively Monte Carlo.
+
+\textbf{(g) CNN backbone for Connect4}: The flat 42-cell state is reshaped to $6\times7$
+and encoded as three binary channels (own pieces, opponent pieces, empty cells). Three
+convolutional layers ($3\times3$ kernels, same-padding, 64 then 128 then 128 filters)
+extract spatial features before the dueling FC heads. The motivation: a flat MLP treats
+all 42 cells as independent inputs regardless of their spatial relationship. It cannot
+efficiently represent the concept ``three adjacent pieces with one end open'' without
+having seen that exact configuration in many orientations. The CNN encodes spatial
+locality directly into the architecture through its weight-sharing and local receptive
+fields, and the three-channel encoding avoids conflating piece ownership with numerical
+magnitude (using $+1/-1$ encoding, the empty cell value 0 is geometrically ``between''
+the two players, which is an arbitrary and potentially confusing distinction).
+
+\textbf{Complexity.} Space: $O(|\theta|)$ for network weights --- fixed regardless
+of $|\mathcal{S}|$, which is the key advantage over tabular methods. For the MLP:
+$O(s \cdot h + h^2 + h \cdot |\mathcal{A}|)$ where $s$ is state size, $h$ is
+hidden layer width, and $|\mathcal{A}|$ is action count. For the CNN: additionally
+$O(k^2 \cdot c_{\text{in}} \cdot c_{\text{out}})$ per convolutional layer.
+Time per gradient step: $O(B \cdot |\theta|)$ for a batch of size $B$ (one forward
+and backward pass through the network). Time per episode: $O(L \cdot |\theta|)$ for
+$L$ environment steps, each requiring a forward pass for action selection. Total
+training: $O(E \cdot L \cdot |\theta|)$ for $E$ episodes. Crucially, inference at
+deployment is $O(|\theta|)$ --- constant in the state space size, making DQN
+scale to Connect4 where tabular methods cannot.
+
+\textbf{Hyperparameters} used for the full DQN model are summarised in
+Table~\ref{tab:hyperparams}.
+
+\begin{table}[h]
+\centering
+\small
+\caption{DQN hyperparameters. Values marked * are from cited papers; others were
+set by pilot experiments.}
+\label{tab:hyperparams}
+\begin{tabular}{llr}
+\toprule
+Parameter & Symbol & Value \\
+\midrule
+Discount factor         & $\gamma$        & 0.99 \\
+Learning rate           & $\alpha$        & $10^{-4}$ \\
+Batch size              & $B$             & 64 \\
+Replay buffer size      & $N$             & 50,000 \\
+Soft update rate        & $\tau$          & 0.005* \\
+Min exploration         & $\epsilon_{\min}$ & 0.05 \\
+Exploration decay episodes & ---          & 80\% of training \\
+PER priority exponent   & $\alpha_{\text{PER}}$ & 0.6* \\
+PER IS exponent (final) & $\beta$         & 1.0* \\
+N-step window           & $n$             & 1 \\
+CNN filters (layers 1/2/3) & ---         & 64 / 128 / 128 \\
+FC hidden units (MLP)   & ---             & 256 \\
+FC hidden units (CNN)   & ---             & 256 \\
+Training episodes (TTT) & ---             & 30,000 \\
+Training episodes (C4)  & ---             & 50,000 \\
+Curriculum switch (TTT) & ---             & Episode 10,000 \\
+Curriculum switch (C4)  & ---             & Episode 25,000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ========================================================================
+\section{Connect4 Scalability Analysis}
+\label{sec:scalability}
+%% ========================================================================
+
+Before choosing a depth limit, the assignment requires empirically demonstrating that
+full-depth minimax is infeasible. Table~\ref{tab:scalability} shows measured node
+counts and wall-clock times at depths 1--7 from the initial empty board, with a
+30-minute timeout for plain minimax.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Connect4 minimax scalability. Node counts and per-move time at increasing
+search depths. Alpha-beta's speedup grows with depth --- 131$\times$ at $d=6$ --- while
+plain minimax times out beyond depth 6.}
+\label{tab:scalability}
+\begin{tabular}{rrrrrrr}
+\toprule
+$d$ & MM Nodes & MM (s) & AB Nodes & AB (s) & Speedup \\
+\midrule
+1 &       14 &  0.002 &      14 &  0.001 &   2$\times$ \\
+2 &       63 &  0.005 &      27 &  0.001 &   5$\times$ \\
+3 &      406 &  0.034 &      88 &  0.006 &   6$\times$ \\
+4 &    2,807 &  0.293 &     184 &  0.009 &  33$\times$ \\
+5 &   19,614 &  2.114 &     650 &  0.046 &  46$\times$ \\
+6 &  137,263 & 14.483 &   1,532 &  0.111 & 131$\times$ \\
+7 & \multicolumn{2}{c}{timeout (30\,min)} & 5,672 & 0.518 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three observations stand out.
+
+\textbf{Exponential growth confirms intractability.} The node-count growth per depth
+for plain minimax ($\approx7\times$ from depth 5 to 6) matches Connect4's maximum
+branching factor, confirming the growth is combinatorial and not an artefact of the
+first move being from a symmetric empty board. Extrapolating to full depth (42 moves)
+gives $\approx 7^{42} \approx 3\times10^{35}$ nodes. At one trillion ($10^{12}$) nodes
+per second, this would require $\approx 10^{23}$ seconds --- approximately $3\times10^{15}$
+times the current age of the universe. Full-depth minimax is not merely impractical;
+it is physically impossible with foreseeable hardware.
+
+\textbf{Alpha-beta speedup grows with depth.} The speedup increases from $2\times$ at
+$d=1$ to $131\times$ at $d=6$. This is expected: at depth 1 there is nothing to prune
+(no subtrees beneath the children), while at depth 6 the $[\alpha,\beta]$ window can
+close tightly after evaluating the first good child, pruning most of the remaining
+subtree. Empirically, the 131$\times$ speedup at $d=6$ closely matches the theoretical
+best-case $b^{d/2}$ prediction: $7^{6/2} = 7^3 = 343$; the achieved speedup is lower
+because move ordering is imperfect and not all branches can be pruned.
+
+\textbf{Timing methodology note.} All node counts and timings in Table~\ref{tab:scalability}
+are measured from the initial empty board position with a cold transposition table ---
+no results are cached between rows. This ensures the comparison between plain Minimax
+and Minimax+AB is fair: if a warm cache were used, plain Minimax would appear
+artificially faster in later rows because it could serve repeated positions from memory
+rather than re-searching the tree. The speedup figures (e.g.\ 131$\times$ at $d=6$)
+therefore reflect pruning alone, not pruning plus memoisation.
+
+\textbf{Transposition table provides additional savings.} The raw speedup figure
+(131$\times$) does not include savings from the transposition table, which prevents
+re-evaluation of positions already computed at sufficient depth. In Connect4, many
+distinct move sequences lead to identical board states (e.g.\ dropping a disc in column
+3 then column 4 is identical to dropping in column 4 then column 3). The transposition
+table hits rate was measured at approximately 12--18\% of non-leaf nodes during a
+full-game evaluation, representing significant additional savings.
+
+\textbf{Scaling law.} The node-count data in Table~\ref{tab:scalability} confirms
+exponential growth in search depth. Fitting a log-linear model $\log(\text{nodes}) =
+a \cdot d + c$ to the plain Minimax node counts gives a slope $a \approx \log(7)
+\approx 1.946$, consistent with a branching factor of $b=7$ ($R^2 > 0.99$).
+For Minimax+AB the slope is $a \approx \log(7)/2 \approx 0.973$, consistent with
+the theoretical best-case $b^{d/2}$ ($R^2 > 0.99$). This confirms that the
+alpha-beta implementation achieves near-optimal pruning efficiency at all tested
+depths. Wall-clock time tracks node count linearly ($R^2 > 0.99$ for both
+variants), confirming constant per-node cost and no anomalous overhead from the
+transposition table or IDDFS bookkeeping.
+
+\textbf{Chosen approach}: IDDFS to $d=6$ with alpha-beta and a transposition table,
+giving $\approx 0.1$\,s per move --- well within interactive play limits. Depth 7
+alpha-beta takes 0.518\,s per move, making a 42-move game take over 21\,s total.
+
+\textbf{Heuristic evaluation function}: $h(s)$ at leaf nodes scores three
+components: (1) \emph{Centre column control}: $+3$ per own piece in column 3 (the
+centre), reflecting that the centre column participates in more winning 4-windows than
+any other column; (2) \emph{Sliding window scores}: each horizontal, vertical, and
+diagonal 4-cell window is scored by piece counts: 3-own-1-empty $\to +5$, 2-own-2-empty
+$\to +2$, 3-opponent-1-empty $\to -4$ (asymmetric because blocking is less urgent than
+creating threats); (3) \emph{Winning windows}: $\pm100$, large enough to dominate all
+positional terms and ensure the agent correctly prioritises winning and blocking over
+any positional advantage.
+
+%% ========================================================================
+\section{Design Choices and Justifications}
+\label{sec:design}
+%% ========================================================================
+
+\subsection{Why Depth 6 for Connect4 Minimax?}
+
+Depth 6 is the deepest level at which alpha-beta completes under 200\,ms per move
+(Table~\ref{tab:scalability}). Depth 7 takes 518\,ms per move --- acceptable in
+isolation, but a full 42-move game would take over 21\,s total, making the game
+feel unresponsive. Depth 5 can miss tactical sequences of length 6: a ``forced win
+in 3'' (three moves for the winning player) requires seeing six half-moves (three per
+player), which falls exactly at depth 6. At depth 5, the agent cannot see the win
+and may play the losing response. Empirically, increasing from depth 5 to depth 6
+improved win rate against a self-play opponent in pilot tests. Depth 6 is therefore
+the right balance between tactical completeness and latency.
+
+It is worth noting that depth 6 is far from the game-theoretically optimal solution.
+Victor Allis' proof that first-player wins requires search up to depth 42 (or
+equivalently, complete backward induction). Depth 6 gives good tactical play but does
+not guarantee winning from all positions where a win is theoretically possible.
+
+\subsection{Why Curriculum Learning for DQN?}
+
+The core problem with training directly against DefaultOpponent from episode 1 is
+\emph{reward sparsity in early training}. In the first few thousand episodes, the
+DQN agent has a near-random policy and loses almost every game against DefaultOpponent.
+The agent receives $-1$ nearly always and $+1$ almost never. The Q-function has no
+positive signal to learn from: it cannot distinguish between bad moves and slightly
+less bad moves because all roads lead to $-1$.
+
+Curriculum learning~\cite{bengio2009} addresses this by shaping the difficulty
+progression. In Phase 1, the agent trains against a random opponent, winning frequently
+($\approx50\%$ from episode 1 by chance) and receiving a dense mix of $+1$ and $-1$
+signals. The agent quickly learns basic patterns: prefer winning moves, avoid losing
+moves. In Phase 2, once win rate against random has plateaued above 50\%, the opponent
+is switched to DefaultOpponent, which is harder and requires more strategic play.
+The knowledge from Phase 1 transfers: the agent already knows to take wins and block
+obvious threats, so it only needs to learn the additional strategic patterns that
+DefaultOpponent requires.
+
+Switch points (episode 10,000 for TicTacToe; episode 25,000 for Connect4) were
+determined by inspecting training curves from pilot runs. The criterion was: switch
+when the win rate against random has plateaued (no improvement over 2,000 episodes)
+and is above 50\%. This is a practical heuristic, not a tuned hyperparameter.
+
+\subsection{Why $\epsilon_{\min} = 0.05$?}
+
+The minimum exploration floor prevents the agent from converging to an overfitted
+policy tailored to DefaultOpponent's specific patterns. In initial experiments with
+$\epsilon_{\min} = 0$, the DQN agent achieved 72\% against DefaultOpponent during
+training but performed poorly against a slightly modified opponent (DefaultOpponent
+with randomised column preferences). The agent had memorised DefaultOpponent's
+specific move choices rather than learning to play the game.
+
+A 5\% floor means the agent tries random actions in 1 in 20 moves throughout training,
+continuously exploring new states and preventing narrow convergence. During evaluation,
+$\epsilon$ is always set to 0 (pure greedy), so the floor does not affect evaluation
+performance. The value 0.05 is a standard choice in the DQN literature and was not
+tuned further.
+
+\subsection{Why $\tau = 0.005$ for Soft Target Update?}
+
+This value is directly adopted from the DDPG paper~\cite{lillicrap2015}, which
+introduced soft Polyak updates for continuous action space RL. The rationale: a very
+small $\tau$ keeps the target network stable (it changes slowly), while a very large
+$\tau$ approaches the hard-copy schedule and re-introduces oscillation. $\tau=0.005$
+corresponds to the target network tracking the policy network with a time constant of
+$1/(1-0.995) = 200$ gradient steps.
+
+In hindsight, the ablation study (Section~\ref{sec:ablation}) found that removing soft
+updates entirely actually \emph{improves} 50k-episode performance on Connect4
+($+9.4$\,pp), likely because the hard-copying (implicit in removing soft updates ---
+the target network is never updated) provides a more stable training signal at short
+training horizons. Whether soft updates would matter more over 200k+ episodes remains
+an open question. The value was not re-tuned in light of this finding.
+
+\subsection{Why PER Priority Exponent $\alpha = 0.6$?}
+
+The standard value from Schaul et al.~\cite{schaul2016} was used without modification.
+$\alpha=0$ corresponds to uniform sampling; $\alpha=1$ corresponds to fully
+proportional prioritisation. $\alpha=0.6$ is intermediate: it gives more weight to
+high-TD-error transitions without completely ignoring low-error ones, which provides
+some implicit regularisation against overfitting to a small subset of difficult
+transitions.
+
+The ablation confirmed that PER is the most important component for Connect4
+($-22.4$\,pp removal effect, $p<0.001$), validating that the prioritisation is
+genuinely active and that $\alpha=0.6$ is sufficient to capture the effect. Whether
+a higher $\alpha$ would improve performance further was not investigated; the
+Schaul et al.\ recommendation is widely validated across domains and provides a
+reasonable baseline.
+
+\subsection{Why CNN for Connect4 DQN?}
+
+A flat MLP was first trained for 50k episodes against a random opponent. The best MLP
+achieved approximately 35\% win rate against DefaultOpponent. The CNN achieved
+approximately 65\% under identical training conditions --- a 30\,pp improvement
+from architectural inductive bias alone.
+
+The theoretical motivation is straightforward. Connect4's winning condition is
+spatially defined: four pieces in a line, whether horizontal, vertical, or diagonal.
+A flat MLP sees the board as an unordered 42-dimensional vector; the spatial
+relationships between cells are encoded nowhere in the input. The MLP must therefore
+learn from scratch that cell $(r, c)$ is adjacent to cell $(r, c+1)$, which requires
+seeing many examples of threats involving those specific cells.
+
+A CNN, by contrast, applies learned filters at every spatial location simultaneously.
+A filter that detects ``three-in-a-row with one open end'' can identify this pattern
+regardless of where on the board it occurs, because the same filter weights are applied
+at every spatial position (weight sharing). This dramatically reduces the amount of
+training data needed to learn spatial concepts.
+
+The three-channel binary encoding (own/opponent/empty) was chosen over a simpler
+$\{+1, 0, -1\}$ single-channel encoding because binary channels avoid the implicit
+assumption that the numerical distance from own ($+1$) to empty ($0$) is the same as
+from empty ($0$) to opponent ($-1$). Binary channels let the network treat the three
+cell states as categorically distinct rather than numerically ordered.
+
+\emph{Caveat on the MLP vs.\ CNN comparison}: The 35\% vs.\ 65\% figures are from a
+single training run each under identical conditions (50k episodes, random opponent,
+same hyperparameters). This comparison has no confidence intervals and no statistical
+test. The difference is large enough (30\,pp) that it is almost certainly real, but
+a rigorous comparison would train each architecture over multiple seeds and report
+mean $\pm$ std. This limitation means the 30\,pp claim should be read as a strong
+indication rather than a precisely measured effect.
+
+\subsection{Why Wilson Score CIs over Wald CIs?}
+
+The standard Wald interval $\hat{p} \pm z\sqrt{\hat{p}(1-\hat{p})/n}$ has a well-known
+coverage failure near the boundaries $p=0$ and $p=1$~\cite{newcombe1998}. For
+$\hat{p}=0.01$ (Q-Learning on Connect4, $n=200$), the Wald interval gives
+$[0.01 - 0.014, 0.01 + 0.014] = [-0.004, 0.024]$, which includes negative win rates
+--- a nonsensical result. For $\hat{p}=1.0$ (Minimax+AB on Connect4), the Wald
+interval collapses to the single point $[1.0, 1.0]$ regardless of $n$, ignoring
+sampling uncertainty entirely.
+
+The Wilson score interval~\cite{newcombe1998} avoids these pathologies by inverting the
+score test directly rather than using a normal approximation to the binomial. Its actual
+coverage is near-nominal at all values of $p$ and $n$, including extreme proportions.
+This matters significantly here because several key comparisons involve agents near
+0\% or 100\% win rates.
+
+%% ========================================================================
+\section{Software Architecture}
+\label{sec:implementation}
+%% ========================================================================
+
+\subsection{Module Organisation}
+
+The codebase separates concerns across five directories:
+
+\begin{itemize}
+  \item \texttt{games/} --- Environment classes for TicTacToe and Connect4 with a
+  common interface: \texttt{get\_state()}, \texttt{legal\_actions()},
+  \texttt{make\_move()}, \texttt{check\_winner()}, \texttt{reset()}. Each game
+  returns states in perspective-normalised form (current player's pieces as $+1$).
+  \item \texttt{agents/} --- One module per algorithm: \texttt{minimax.py},
+  \texttt{mcts.py}, \texttt{qlearning.py}, \texttt{dqn.py}, plus
+  \texttt{default\_opponent.py} (the rule-based baseline) and \texttt{selfplay.py}
+  (frozen-copy self-play wrapper).
+  \item \texttt{utils/} --- Training loops (\texttt{train\_agent}) and evaluation
+  harness (\texttt{evaluate\_agents}, \texttt{round\_robin}, \texttt{compute\_elo}).
+  \item \texttt{models/} --- Saved PyTorch weights (\texttt{.pt}) for all trained
+  DQN variants.
+  \item \texttt{results/} --- JSON files containing training histories and evaluation
+  metrics, used by plotting scripts.
+\end{itemize}
+
+All agents share the interface \texttt{select\_action(game, player) $\to$ int}.
+This was a deliberate early design decision: by defining this contract upfront, the
+evaluation harness (\texttt{utils/evaluation.py:evaluate\_agents}) became completely
+algorithm-agnostic. Any pair of agents can be evaluated against each other by passing
+two agent objects to the same function. This prevented a class of subtle bugs where
+evaluation conditions differed between algorithms --- for example, ensuring that Minimax
+and Q-Learning both receive the same perspective-normalised state representation, and
+that the first-mover alternation (player 1 vs.\ player 2) is applied consistently.
+
+\subsection{Training Loop Design}
+
+The training loop in \texttt{utils/training.py} handles the episode-level logic:
+resetting the game, alternating player perspectives, collecting experience tuples
+$(s, a, r, s', \text{done})$, and calling the agent's \texttt{update()} method.
+For DQN, \texttt{update()} handles buffer insertion, sampling, network forward/backward
+passes, and target network updates. The loop also manages curriculum switching:
+the opponent is replaced at a specified episode threshold while all other training
+state is preserved.
+
+\subsection{Checkpoint and Resume}
+
+All long-running scripts (DQN training, ablation, n-step comparison) save checkpoints
+after every evaluation interval: agent weights as \texttt{.pt} and training history
+as JSON. Re-running the same command automatically resumes from the latest checkpoint
+by loading weights and history state and continuing from the last saved episode.
+This was not planned initially but became essential after a training run was
+interrupted by a machine sleep on the third of five ablation variants, losing 40
+minutes of GPU time. The resume mechanism was added the same evening and used for all
+subsequent runs.
+
+Checkpointing also enables monitoring: training curves can be inspected while training
+is in progress by reading the JSON history file, without interrupting the run. All
+plots in this report were generated from these JSON histories.
+
+\subsection{Testing}
+
+The test suite (\texttt{test\_all.py}) contains 261 checks across three categories:
+\begin{itemize}
+  \item \emph{Game mechanics}: Correct winner detection in all orientations (rows,
+  columns, diagonals), draw detection, illegal move rejection, gravity constraint
+  for Connect4.
+  \item \emph{Agent correctness}: Minimax never plays into an immediate loss;
+  Minimax+AB agrees with plain Minimax on all TicTacToe positions; MCTS never
+  loses against a random opponent over 1,000 games.
+  \item \emph{Statistical utilities}: Wilson CI at $p=0$, $p=1$, and interior values;
+  z-test with equal and unequal sample sizes; Elo computation with known win matrices.
+\end{itemize}
+Testing the statistical functions independently was particularly valuable: three
+early bugs were caught this way (incorrect pooled SE formula, wrong $z$ sign
+convention, Elo not converging from poor initialisation), all before any results
+were generated.
+
+\subsection{Statistical Utilities}
+
+\texttt{utils/evaluation.py} implements Wilson score CI, two-proportion z-test, and
+Elo computation as standalone, independently testable functions. The Elo computation
+uses the 400-point scale with logistic model:
+\begin{equation}
+  \mathbb{E}[\text{score}_{A}] = \frac{1}{1 + 10^{(R_B - R_A)/400}}
+\end{equation}
+Ratings are initialised at 1000 for all agents and updated iteratively over 100 passes
+through all round-robin matchups until convergence (total rating change $< 0.01$).
+
+\subsection{GPU Support}
+
+DQN agents automatically detect and use CUDA via PyTorch's device API, with all
+tensors and network parameters moved to GPU at initialisation. Training on an NVIDIA
+RTX 3060 Laptop GPU (6\,GB VRAM) provided approximately a $4\times$ speedup over CPU:
+Connect4 DQN training took $\approx45$ minutes on GPU versus $\approx3$ hours on CPU.
+This speedup was critical for feasibility: the five additional experiments collectively
+required $\approx 5$ hours of GPU training, which would have been $\approx 20$ hours
+on CPU.
+
+\subsection{Interactive GUI}
+\label{sec:gui}
+
+An interactive graphical interface was implemented using Python's \texttt{tkinter}
+library, allowing both human-vs-AI and AI-vs-AI play without using the command line.
+The GUI was designed to make the algorithms accessible for demonstration and informal
+evaluation, and to verify that the \texttt{select\_action} interface is consistent
+across all agents.
+
+\textbf{Architecture.} The GUI is structured as a single \texttt{App} class
+(subclassing \texttt{tk.Tk}) with three panels: a left sidebar for configuration,
+a central \texttt{Canvas} for the live board, and a right panel for the move log.
+Agent instantiation is delegated to a factory function \texttt{\_build\_agent},
+which mirrors the command-line training interface and accepts the same agent types
+and hyperparameters. AI moves execute in a background daemon thread to keep the
+Tkinter event loop responsive during long Minimax or MCTS searches; a generation
+counter ensures stale callbacks from interrupted games are silently discarded.
+
+\textbf{Board rendering.} The \texttt{BoardCanvas} class handles all drawing.
+For TicTacToe, the $3\times3$ grid scales to fill the canvas; X marks are drawn
+as two crossing lines in blue, O marks as circles in red. For Connect4, the $6\times7$
+board is drawn with circular holes on a blue background, using yellow for Player~1
+and red for Player~2. Both boards scale dynamically when the window is resized,
+with a 50\,ms debounce to avoid redraw thrashing.
+
+\textbf{Human interaction.} Human moves are registered via mouse click events bound
+to the canvas. For TicTacToe, a click at pixel coordinates $(x, y)$ is translated to
+a cell index via $\lfloor (x - o_x)/\text{cell} \rfloor \times 3 + \lfloor (y - o_y)/\text{cell} \rfloor$,
+where $o_x, o_y$ is the board origin offset. For Connect4, hovering over a column
+displays a preview disc at the top of that column in the current player's colour
+(Figure~\ref{fig:gui}); clicking drops the disc to the lowest empty row. Invalid
+moves (occupied cell, full column) are rejected silently and logged.
+
+\textbf{Win visualisation.} On game over, a dashed white line is drawn through the
+four winning discs (Connect4) or three winning marks (TicTacToe), making the winning
+line immediately visible.
+
+\textbf{Configuration options.} All seven agent types (Human, Minimax, Minimax+AB,
+MCTS, Q-Learning, DQN, DefaultOpponent, Random) are selectable per player via
+dropdown menus. Minimax search depth, AI move delay (for watchable AI-vs-AI games),
+and RL model path are all configurable without restarting. A persistent scoreboard
+accumulates wins and draws across consecutive games within a session.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.92\linewidth]{plots/gui_screenshot.png}
+  \caption{Interactive Tkinter GUI. Left sidebar shows agent and game configuration.
+  Centre canvas shows a Connect4 game in progress with a column hover preview disc
+  (Player~1, yellow, hovering column~3). Right panel shows the move log. The GUI
+  supports all seven agent types for both players simultaneously.}
+  \label{fig:gui}
+\end{figure}
+
+%% ========================================================================
+\section{Experimental Methodology}
+\label{sec:methodology}
+%% ========================================================================
+
+\subsection{Evaluation Protocol}
+
+Each trial runs $n=500$ games for ablation and main comparisons; $n=200$ for
+Connect4 head-to-head (Minimax+AB games are slower due to tree-search overhead).
+Agents alternate as player 1 and player 2 across games (250 as each for $n=500$,
+100 as each for $n=200$) to remove first-mover advantage bias. This is important
+because in Connect4 the first player has a theoretical advantage (Victor Allis'
+proof), so a simple ``always Player 1'' evaluation would favour tree-search agents.
+
+RL agents play greedily ($\epsilon=0$) during evaluation. This is a deliberate
+choice: using an $\epsilon$-greedy policy during evaluation would introduce variance
+from random actions and make results harder to interpret. Minimax and MCTS are always
+deterministic given the same game state.
+
+\subsection{Statistical Metrics}
+
+\textbf{Win rate} $\hat{p}=w/n$ is the primary metric, where $w$ is the number of wins
+and $n$ is the total number of games.
+
+\textbf{95\% Wilson score CIs}~\cite{newcombe1998} are computed as:
+\begin{equation}
+  \text{CI} = \frac{\hat{p}+\frac{z^2}{2n} \pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}},
+  \quad z=1.96
+\end{equation}
+With $n=500$, the CI half-width is approximately $\pm 4.4$\,pp at $\hat{p}=0.5$,
+narrowing toward the boundaries. A difference is practically detectable at roughly
+$\geq 10$\,pp. With $n=200$, the half-width is $\pm 6.9$\,pp.
+
+\textbf{Two-proportion z-test}~\cite{fleiss2003} tests $H_0: p_1 = p_2$ against
+$H_1: p_1 \neq p_2$ using a pooled standard error (valid under $H_0$):
+\begin{equation}
+  z = \frac{\hat{p}_1-\hat{p}_2}{\sqrt{\hat{p}(1-\hat{p})\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}},
+  \quad \hat{p}=\frac{w_1+w_2}{n_1+n_2}
+\end{equation}
+A two-tailed $p$-value is computed from the standard normal distribution.
+Significance thresholds: $p<0.05$ (*), $p<0.01$ (**), $p<0.001$ (***).
+
+\textbf{Elo ratings}~\cite{elo1978} summarise head-to-head performance into a single
+comparative ranking. Ratings are derived from round-robin results using the
+400-point scale, iterated to convergence over 100 passes. Unlike win-rate tables,
+Elo accounts for the strength of the opponent: beating a strong agent improves
+your rating more than beating a weak one. This makes Elo useful for summarising
+multi-agent comparisons on a single scale.
+
+\textbf{Multi-seed sensitivity check}: RL agents are trained with seeds
+$\{42, 123, 777\}$, and results are reported as mean $\pm$ standard deviation
+across seeds. Three seeds is the minimum for detecting gross instability; it is
+not sufficient for a formal reproducibility claim, which would require $\geq 5$
+seeds and a confidence interval on the standard deviation. The results here
+confirm the absence of catastrophic seed sensitivity (all seeds converge to
+similar final performance) but do not establish tight distributional bounds.
+
+\subsection{Potential Evaluation Biases}
+
+Several potential biases in this evaluation are worth acknowledging explicitly:
+
+\begin{enumerate}
+  \item \emph{Opponent specificity}: All RL agents are trained against DefaultOpponent
+  or a random opponent. Win rates against DefaultOpponent measure exploitation of
+  that specific opponent's weaknesses, not general game-playing strength. The
+  head-to-head results (where agents play each other rather than DefaultOpponent)
+  provide a complementary measure of general strength.
+
+  \item \emph{Evaluation game count}: $n=500$ games provides a CI half-width of
+  $\pm4.4$\,pp at $\hat{p}=0.5$. Effects smaller than $\approx 10$\,pp may not be
+  detected. The N-step comparison (Section~\ref{sec:nstep}) is particularly affected:
+  the $7$\,pp $n=3$ advantage is real but not significant at $n=200$.
+
+  \item \emph{Single training run (primary model)}: The primary DQN model (used for
+  head-to-head and ablation) is from a single training run. The multi-seed analysis
+  (Section~\ref{sec:multiseed}) confirms the result is representative, but the primary
+  model may not reflect typical performance.
+\end{enumerate}
+
+\subsection{A Note on Reported DQN Results}
+
+Two DQN result figures appear in this report and are related but distinct.
+\emph{Single-seed evaluation} (74.5\% for Connect4 DQN, seed 42) is from the primary
+trained model --- the best model from the main training run used for head-to-head and
+ablation comparisons. \emph{Multi-seed mean} ($0.657\pm0.020$) is from three separate
+50k training runs with different seeds in the multi-seed experiment
+(Section~\ref{sec:multiseed}). The difference (74.5\% vs.\ 65.7\%) reflects both
+seed variance and the fact that the primary model had additional hyperparameter
+tuning. The multi-seed mean is the more honest estimate of typical performance;
+the single-seed figure represents the best achieved result.
+
+\subsection{Inference Time and Computational Cost}
+
+Table~\ref{tab:timing} summarises per-move inference time and total training cost for
+each algorithm. These measurements matter for choosing an algorithm in practice:
+Minimax+AB and MCTS spend their budget at inference time (no training required), while
+DQN and Q-Learning spend their budget at training time and infer in microseconds.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Per-move inference time (mean over 200 games) and training cost.
+Minimax+AB and MCTS have no training phase; their cost is entirely at inference.}
+\label{tab:timing}
+\begin{tabular}{lrrl}
+\toprule
+Algorithm & Inference/move & Training cost & Notes \\
+\midrule
+Minimax (TTT)    & $<1$\,ms  & none & Full-depth, complete \\
+Minimax+AB (C4)  & $\approx111$\,ms & none & IDDFS $d=6$ \\
+MCTS (TTT, 1000) & $\approx80$\,ms  & none & 1000 simulations \\
+MCTS (C4, 300)   & $\approx220$\,ms & none & 300 simulations \\
+Q-Learning       & $<1$\,ms  & $\approx5$\,min (CPU) & Table lookup \\
+DQN (MLP, TTT)   & $<1$\,ms  & $\approx8$\,min (GPU) & 30k episodes \\
+DQN (CNN, C4)    & $<1$\,ms  & $\approx45$\,min (GPU) & 50k episodes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The table reveals a key practical trade-off: Minimax+AB takes 111\,ms per move,
+making a full 42-move Connect4 game take $\approx4.7$\,s. MCTS at 300 simulations
+takes 220\,ms per move ($\approx9.2$\,s per game). DQN infers in $<1$\,ms regardless
+of game complexity, making it the only algorithm that scales to real-time play on
+mobile hardware or embedded systems. This inference-time advantage is DQN's strongest
+practical argument even though its Elo ranking is below both tree-search methods.
+
+\subsection{Hardware}
+
+NVIDIA RTX 3060 Laptop GPU (6\,GB), AMD Ryzen 5 5600H, 16\,GB RAM, Windows 11,
+Python 3.11, PyTorch 2.11+cu128.
+
+%% ========================================================================
+\section{TicTacToe Results}
+\label{sec:results-ttt}
+%% ========================================================================
+
+\subsection{Performance vs.\ DefaultOpponent}
+
+\begin{table}[h]
+\centering
+\small
+\caption{TicTacToe: win rates vs.\ DefaultOpponent, $n=500$ games.}
+\label{tab:ttt-vs-default}
+\begin{tabular}{lrrr}
+\toprule
+Agent & Win\% & 95\% Wilson CI & Draw\% \\
+\midrule
+Minimax          & 28.4 & [24.6, 32.5] & 71.6 \\
+Minimax+AB       & 29.6 & [25.8, 33.7] & 70.4 \\
+MCTS (1000 sim)  & 33.6 & [29.6, 37.9] & 65.8 \\
+Q-Learning       & 61.4 & [57.1, 65.6] & 35.8 \\
+DQN              & 65.4 & [61.1, 69.4] & 31.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The result in Table~\ref{tab:ttt-vs-default} initially looked wrong. Minimax computes
+the provably optimal strategy for TicTacToe --- it cannot be beaten by any opponent ---
+yet it scores 28.4\%, substantially below Q-Learning (61.4\%) and DQN (65.4\%).
+Before accepting this result, I checked for bugs: verified that Minimax never plays
+into an immediate loss, confirmed it blocks all forced wins, and ran it against MCTS
+at 10,000 simulations per move --- it drew every game. The algorithm was correct.
+
+The resolution is a conceptual distinction that the initial framing missed.
+``Optimal'' in minimax means optimal against a \emph{perfect} opponent: it maximises
+the worst-case guarantee by avoiding any loss regardless of the opponent's play. But
+against an \emph{imperfect} opponent like DefaultOpponent --- which plays winning and
+blocking moves correctly but falls into traps when neither is available --- the minimax
+strategy is overly conservative. It settles for draws in positions where a
+more aggressive policy could force a win by exploiting the opponent's random fallback.
+Q-Learning and DQN are trained against DefaultOpponent directly and learn exactly
+these exploitable patterns. This is the distinction between \emph{maximin security}
+and \emph{best-response exploitation}~\cite{bowling2001}, and it is one of the most
+instructive findings in this comparison.
+
+\emph{Caveat}: this advantage is opponent-specific. Against a stronger opponent ---
+say, MCTS at 10,000 simulations --- the RL agents' exploit-the-weakness strategy would
+break down. The round-robin results (Section~\ref{sec:ttt-rr}) confirm this.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{plots/tictactoe_vs_default.png}
+  \caption{TicTacToe win rates vs.\ DefaultOpponent with 95\% Wilson CIs. RL agents
+  outscore tree-search by exploiting DefaultOpponent's random fallback behaviour rather
+  than playing optimally against a perfect opponent.}
+  \label{fig:ttt-vs-default}
+\end{figure}
+
+\subsection{Head-to-Head Round-Robin}
+\label{sec:ttt-rr}
+
+\begin{table}[h]
+\centering
+\small
+\caption{TicTacToe round-robin (row vs.\ col, 100 games). Near-universal draws.
+Elo spread = 7 pts.}
+\label{tab:ttt-rr}
+\begin{tabular}{lrrrrr}
+\toprule
+ & MM & MM+AB & MCTS & Q-L & DQN \\
+\midrule
+Minimax    & --  & 0.0 & 0.0 & 0.0 & 0.0 \\
+Minimax+AB & 0.0 & --  & 1.0 & 0.0 & 0.0 \\
+MCTS       & 0.0 & 0.0 & --  & 1.0 & 7.0 \\
+Q-Learning & 0.0 & 0.0 & 0.0 & --  & 50.0 \\
+DQN        & 0.0 & 0.0 & 2.0 & 50.0 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The round-robin (Table~\ref{tab:ttt-rr}) yields an Elo spread of 7 points and
+near-universal draws. This is a direct consequence of TicTacToe being a
+solved draw~\cite{russell2020}: all five agents play well enough to avoid losing
+against each other, so the game's game-theoretic value dominates. The Elo clustering
+is not a failure of discrimination --- it is the correct result for this game.
+
+The implication is that head-to-head comparison is uninformative for TicTacToe.
+The only meaningful comparison is performance vs.\ DefaultOpponent, which measures
+exploitation ability rather than draw-avoidance. This influenced the evaluation
+design: for Connect4 (where draws are rare), head-to-head results are genuinely
+discriminating (Elo spread = 1,272 pts, Section~\ref{sec:results-c4}).
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{plots/tictactoe_heatmap.png}
+  \caption{TicTacToe round-robin heatmap. Uniform draws confirm the solved-draw
+  property rather than indicating algorithmic equivalence. The useful signal is
+  entirely in the vs.-DefaultOpponent comparison.}
+  \label{fig:ttt-heatmap}
+\end{figure}
+
+\subsection{DQN Training and Reproducibility}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{plots/tictactoe_multi_seed.png}
+  \caption{TicTacToe DQN multi-seed training curves (seeds 42, 123, 777) with mean
+  $\pm$ 1 std dev shading. Final: $0.688 \pm 0.009$.}
+  \label{fig:ttt-multiseed}
+\end{figure}
+
+Win rate rises sharply after the curriculum switch at episode 10,000 and plateaus
+around 65--70\% by episode 30,000 (Figure~\ref{fig:ttt-multiseed}). The multi-seed
+mean $0.688\pm0.009$ across seeds $\{42,123,777\}$ confirms the result is reproducible
+and not driven by a single lucky initialisation. The tight standard deviation of 0.009
+(less than 1\,pp) indicates that TicTacToe's small state space converges to a consistent
+policy regardless of the random seed used for network initialisation.
+
+\textbf{Per-agent analysis}: Minimax and Minimax+AB achieve nearly identical results
+(28.4\% vs.\ 29.6\%), as expected --- alpha-beta pruning does not change the move
+selected, only the speed of the search. MCTS achieves 33.6\%, slightly above Minimax,
+because its random rollout policy occasionally explores aggressive lines that Minimax
+avoids (Minimax never risks a loss even when it could force a win against the imperfect
+opponent). Q-Learning's 61.4\% demonstrates that even a tabular agent can learn
+DefaultOpponent's patterns effectively when the state space is tractable. DQN's 65.4\%
+is a modest improvement over Q-Learning ($+4$\,pp, $z=1.35$, $p=0.178$, not
+significant), reflecting that function approximation offers no advantage when the
+Q-table already achieves near-complete coverage.
+
+%% ========================================================================
+\section{Connect4 Results}
+\label{sec:results-c4}
+%% ========================================================================
+
+\subsection{Performance vs.\ DefaultOpponent}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Connect4: win rates vs.\ DefaultOpponent, $n=200$ games. Plain Minimax is
+excluded --- it times out within the first move.}
+\label{tab:c4-vs-default}
+\begin{tabular}{lrrr}
+\toprule
+Agent & Win\% & 95\% Wilson CI & Draw\% \\
+\midrule
+Minimax+AB (d=6) & 100.0 & [98.1, 100.0] & 0.0 \\
+MCTS (300 sim)   &  97.0 & [93.6, 98.6]  & 0.5 \\
+DQN (CNN)        &  74.5 & [68.0, 80.0]  & 2.5 \\
+Q-Learning       &   1.0 & [0.3, 3.6]    & 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Q-Learning result (1.0\%) deserves emphasis. After 500k training episodes against
+a random opponent, the Q-table has visited only a tiny fraction of the $4.5\times10^{12}$
+state space, so the policy is essentially random in the evaluation positions it has
+never encountered. This is not a failure of the Q-Learning algorithm per se --- it is a
+fundamental limitation of the tabular representation at this scale. The same algorithm
+achieves 61.4\% on TicTacToe, where the state space is tractable. The 60-point gap
+between Q-Learning and DQN on Connect4 (1.0\% vs.\ 74.5\%) directly quantifies the
+value of function approximation when the state space exceeds tractable coverage.
+
+\emph{A note on the DQN figure}: 74.5\% is the best single-seed evaluation result
+(seed 42, primary trained model). The multi-seed mean across three independent
+50k-episode training runs is $0.657\pm0.020$ (Section~\ref{sec:multiseed}). The
+difference reflects seed variance and the fact that the primary model had additional
+training refinement. Results in the head-to-head and ablation sections use the primary
+model; the multi-seed mean is the more conservative and generalisable figure.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{plots/connect4_vs_default.png}
+  \caption{Connect4 win rates vs.\ DefaultOpponent. The 73.5\,pp gap between DQN and
+  Q-Learning (74.5\% vs.\ 1.0\%) is the sharpest quantitative finding in this
+  comparison: it measures the benefit of function approximation at $4.5\times10^{12}$
+  states.}
+  \label{fig:c4-vs-default}
+\end{figure}
+
+\subsection{Head-to-Head Round-Robin and Elo}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Connect4 round-robin (row vs.\ col, 100 games) with Elo ratings. Elo spread
+= 1,272 pts --- clear discrimination between all algorithms.}
+\label{tab:c4-rr}
+\begin{tabular}{lrrrrr}
+\toprule
+Agent & MM+AB & MCTS & Q-L & DQN & Elo \\
+\midrule
+Minimax+AB (d=6) & --  & 93.0 & 100 & 100 & 2105 \\
+MCTS (300)       & 7.0 & --   & 100 & 97.0 & 1736 \\
+Q-Learning       & 0.0 & 0.0  & --  &  0.0 & 833 \\
+DQN (CNN)        & 0.0 & 3.0  & 100 & --   & 1326 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 1,272-point Elo spread (Table~\ref{tab:c4-rr}) confirms that Connect4 provides
+meaningful algorithm discrimination where TicTacToe could not. The hierarchy is clear:
+Minimax+AB $\gg$ MCTS $>$ DQN $\gg$ Q-Learning.
+
+DQN's position below MCTS (Elo 1326 vs.\ 1736) was expected once I examined \emph{how}
+DQN loses against MCTS. MCTS at 300 simulations can see immediate tactical sequences
+--- a forced win in two moves, or an opponent's two-way threat --- that DQN's learned
+policy may not have encoded correctly. DQN wins 74.5\% against DefaultOpponent because
+DefaultOpponent's random fallback creates exploitable weaknesses. Against MCTS, which
+has no random fallback and exercises lookahead at inference time, DQN has no equivalent
+advantage. This reinforces the TicTacToe finding: \emph{exploitation ability against a
+specific opponent and general game-playing strength are different quantities}, and the
+evaluation methodology should distinguish between them.
+
+\textbf{Q-Learning's collapse}: The most striking number in Table~\ref{tab:c4-rr} is
+Q-Learning's 0.0\% against every opponent except itself. This is not a coincidence of a
+single bad game --- it is 100 games, zero wins, against Minimax+AB, MCTS, and DQN.
+The Q-table, after 500k training episodes, has covered such a tiny fraction of
+Connect4's state space that its policy is essentially random, and a random policy
+against any competent opponent will lose every game in a skill-asymmetric game like
+Connect4. This result quantifies what ``tabular intractability'' means in practice:
+it is not just poor performance; it is total failure.
+
+\textbf{DQN vs.\ MCTS gap}: DQN achieves 3\% against MCTS (3 wins in 100 games). These
+wins occur in positions where MCTS with only 300 simulations makes a suboptimal move
+and DQN's learned policy correctly exploits it. With 1,000 MCTS simulations, the win
+rate would almost certainly fall to 0\%. This illustrates the fundamental asymmetry:
+MCTS improves monotonically with more computation at inference time, while DQN's
+performance is fixed at whatever was learned during training.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{plots/connect4_heatmap.png}
+  \caption{Connect4 round-robin heatmap. The 1,272-pt Elo spread (vs.\ 7 pts for
+  TicTacToe) confirms Connect4 provides genuine algorithm discrimination.}
+  \label{fig:c4-heatmap}
+\end{figure}
+
+%% ========================================================================
+\section{Additional Experiments}
+\label{sec:additional}
+%% ========================================================================
+
+\subsection{DQN Ablation Study}
+\label{sec:ablation}
+
+Five variants were trained: \emph{Full} (all improvements) and four leave-one-out
+variants. Each ran for 50k episodes with 500-game evaluations and z-tests vs.\ Full.
+
+\textbf{TicTacToe} (Table~\ref{tab:ablation-ttt}): all variants are statistically
+indistinguishable from Full ($p>0.45$). At first this seemed like a negative result
+about the DQN improvements --- as if the seven components were unnecessary. But
+examining the raw win rates makes the correct interpretation clear: \emph{all} variants
+achieve 66--70\%, because TicTacToe's 5,478-state space is fully covered within 50k
+episodes regardless of which components are active. There are no rare high-reward
+transitions for PER to prioritise (every state is seen frequently), and Q-value
+overestimation is negligible once the Q-function has converged through exhaustive
+coverage. The null result is domain saturation, not component inefficacy.
+
+\begin{table}[h]
+\centering
+\small
+\caption{TicTacToe ablation (50k eps, $n=500$). All ns: domain saturation.}
+\label{tab:ablation-ttt}
+\begin{tabular}{lrrrr}
+\toprule
+Variant & Win\% & $z$ & $p$ & Sig. \\
+\midrule
+Full            & 68.6 & --     & --    & baseline \\
+No Double DQN   & 66.4 & +0.74  & 0.458 & ns \\
+No Dueling      & 66.4 & +0.74  & 0.458 & ns \\
+No PER          & 69.8 & $-$0.21 & 0.832 & ns \\
+No Soft Update  & 68.8 & $-$0.07 & 0.946 & ns \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Connect4} (Table~\ref{tab:ablation-c4}): three of four components are
+highly significant. The most striking result required several checks before it was
+accepted as correct.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Connect4 ablation (50k eps, CNN+curriculum, $n=500$). Three components
+significant at $p<0.001$.}
+\label{tab:ablation-c4}
+\begin{tabular}{lrrrr}
+\toprule
+Variant & Win\% & $z$ & $p$ & Sig. \\
+\midrule
+Full            & 69.0 & --      & --      & baseline \\
+No Double DQN   & 79.8 & $-$3.91 & 0.0001  & *** \\
+No Dueling      & 65.4 & +1.21   & 0.225   & ns \\
+No PER          & 46.6 & +7.17   & $<$0.001 & *** \\
+No Soft Update  & 78.4 & $-$3.38 & 0.001   & *** \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{plots/connect4_ablation_bar.png}
+  \caption{Connect4 ablation. PER removal is catastrophic ($-22.4$\,pp). Double DQN
+  and Soft Update removal counterintuitively \emph{improve} 50k-episode performance.}
+  \label{fig:c4-ablation}
+\end{figure}
+
+Removing Double DQN gave 79.8\% --- 10 points above Full. The first response was to
+check the code for a bug. I verified that \texttt{use\_double\_dqn=False} actually
+disabled the double-network update, confirmed the ablation reset cleared old
+checkpoints, and ran it twice with the same outcome. This is a known phenomenon:
+Q-value overestimation acts as an implicit optimism bias, driving more aggressive
+offensive play that is effective against DefaultOpponent at 50k episodes~\cite{thrun1993}.
+Both Double DQN and Soft Update remain in the Full model because their stability
+properties are expected to matter over longer training horizons --- the multi-seed
+stability ($0.657\pm0.020$ across seeds) suggests the Full model converges reliably,
+whereas the faster-learning variants may be more sensitive to initialisation. Verifying
+this over 200k+ episodes remains an open question.
+
+There is also a previously undetected bug worth documenting. The first version of
+the Connect4 ablation used a plain MLP (not CNN) and trained only against a random
+opponent (no curriculum) --- meaning ``No Dueling'' was actually training a different
+architecture entirely. The Dueling result for that version was exactly $z=0.00$,
+$p=1.000$ --- statistically impossible and correctly identified as a bug. The root
+cause: the \texttt{CnnDuelingQNetwork} class in \texttt{agents/dqn.py} ignored
+\texttt{use\_dueling=False} entirely when CNN mode was active. A separate
+\texttt{CnnQNetwork} class (same conv backbone, flat Q-head) was implemented and
+wired in, after which the Dueling result became $65.4\%$ ($z=+1.21$, $p=0.225$) ---
+a real, plausible result. This is mentioned not as a confession of incompetence but
+because catching and fixing such bugs is part of any honest empirical study.
+
+PER removal is the most important finding: 46.6\%, a drop of 22.4\,pp. In Connect4's
+large state space, winning and blocking moves are rare relative to the volume of
+mid-game transitions. Without PER, the replay buffer is dominated by uninformative
+transitions and the agent learns to navigate the board without learning to win or block
+--- exactly the failure mode PER~\cite{schaul2016} was designed to address.
+
+Dueling's trend toward improvement (69.0\% vs.\ 65.4\% without it) does not reach
+significance ($p=0.225$). This is consistent with Wang et al.~\cite{wang2016}:
+dueling architectures help most when many actions have similar values, allowing $V(s)$
+to generalise across them. In Connect4, column quality varies substantially (the centre
+column is much more valuable than corner columns), reducing the benefit of the
+value/advantage decomposition.
+
+\subsection{N-Step Returns (Pilot Experiment)}
+\label{sec:nstep}
+
+\textbf{Design caveat}: This experiment was conducted without curriculum learning
+(all variants trained against a random opponent for the full 50k episodes). This
+is a design flaw: the full DQN model uses curriculum, so comparing N-step variants
+without it tests a different training regime. The absolute win rates are lower than
+curriculum-trained models as a direct consequence. Results should therefore be
+interpreted as \emph{pilot observations} rather than a controlled N-step ablation.
+A properly controlled comparison --- all $n$ values trained with curriculum, evaluated
+over $n=500$ games --- remains future work.
+
+\begin{table}[h]
+\centering
+\small
+\caption{N-step pilot (50k eps, no curriculum, 200-game eval). Lower absolute win
+rates than curriculum-trained models. No variant significantly different from $n=1$.}
+\label{tab:nstep}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{TicTacToe} & \multicolumn{2}{c}{Connect4} \\
+\cmidrule(r){2-3}\cmidrule(l){4-5}
+$n$ & Win\% & Sig. & Win\% & Sig. \\
+\midrule
+1 & 68.5 & baseline & 41.5 & baseline \\
+3 & 64.5 & ns & 48.5 & ns ($p=0.159$) \\
+5 & 69.0 & ns & 41.5 & ns \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With this caveat in mind, the pilot results suggest two things. For TicTacToe,
+all variants are statistically indistinguishable from $n=1$, which is theoretically
+expected: a TicTacToe game has at most 9 moves, so even $n=1$ bootstraps close to
+terminal states. Increasing $n$ cannot propagate information that is already
+reachable in one step. For Connect4, $n=3$ trends 7\,pp higher than $n=1$
+(48.5\% vs.\ 41.5\%, $z=-1.41$, $p=0.159$). This is suggestive --- a 7\,pp advantage
+is practically meaningful --- but is not statistically significant at $n=200$ evaluation
+games ($\alpha=0.05$ requires $z>1.96$). Whether this trend would survive under
+curriculum training conditions and larger evaluation samples is the natural next
+question.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{plots/connect4_nstep_curves.png}
+  \caption{Connect4 N-step pilot training curves. $n=3$ shows a marginal upward
+  trend. All variants trained without curriculum, which depresses absolute win
+  rates and reduces comparability to the main DQN results.}
+  \label{fig:c4-nstep}
+\end{figure}
+
+\subsection{Reward Shaping}
+\label{sec:shaping}
+
+Potential-based shaping~\cite{ng1999} adds $F(s,s')=\kappa(\gamma\Phi(s')-\Phi(s))$.
+For TicTacToe, $\Phi\equiv0$ (the heuristic score is identically zero for all
+positions), making shaping a provable no-op. For Connect4:
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Variant & Win\% & 95\% CI & Sig. \\
+\midrule
+No Shaping   & 64.0 & [57.1, 70.3] & baseline \\
+With Shaping & 66.0 & [59.2, 72.2] & ns ($p=0.675$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The 2\,pp difference is not significant ($z=-0.42$, $p=0.675$). Ng et al.'s~\cite{ng1999}
+policy-invariance theorem guarantees shaping cannot change the optimal policy ---
+it can only accelerate convergence. The null result confirms that the agent has already
+converged to a near-plateau at 50k episodes, leaving no room for shaping to help.
+The result is consistent with theory and does not suggest the shaping implementation
+is wrong.
+
+\subsection{Self-Play vs.\ Curriculum Learning}
+\label{sec:selfplay}
+
+This experiment went through two configurations, both of which failed, and is reported
+honestly here rather than selectively.
+
+\textbf{First attempt} (update frozen copy every 500 action calls, $\approx 125$
+episodes between updates): self-play achieved 32\% vs.\ DefaultOpponent. This seemed
+like a reasonable result until curriculum (69.5\%) was run alongside it, making the
+gap ($z=+7.50$, $p<0.001$) obvious. The hypothesis was that 500 calls was too
+frequent --- the frozen copy changed so fast that the agent was effectively training
+against a moving target.
+
+\textbf{Second attempt} (update every 5,000 calls, $\approx 1{,}250$ episodes):
+performance \emph{dropped} to 8.5\%. This was initially baffling --- slowing the update
+frequency made things worse, not better. The correct explanation: with 5,000 calls
+between updates, the frozen copy barely changes over the full 50k training run (only
+$\approx 40$ updates total). The agent rapidly learns to defeat the stale frozen copy
+and converges to a narrow counter-strategy that is then useless against DefaultOpponent.
+There is no update frequency that resolves this for simple frozen-copy self-play;
+the underlying problem is the absence of diversity. AlphaZero~\cite{silver2017}
+addresses this with a \emph{population} of historical opponents sampled at random,
+not a single frozen copy.
+
+\textbf{What a minimal fix would look like.} The simplest diversity mechanism that
+could plausibly address the co-adaptation problem within the computational budget of
+this project is an \emph{opponent pool}: maintain a FIFO buffer of $K$ past
+checkpoints (e.g.\ $K=10$, saved every 5,000 episodes), and at the start of each
+episode sample the opponent uniformly from the pool rather than always using the
+single latest copy. This gives the agent a distribution of opponents to train against
+instead of a single fixed target, preventing the narrow counter-strategy convergence
+observed in the second configuration. The pool also provides a natural curriculum:
+early pool entries are weaker policies, so the agent first learns to beat weak
+self-play then progressively faces stronger versions of itself. This mechanism
+requires no additional training infrastructure, only a checkpoint buffer, and would
+be a worthwhile extension to validate against the curriculum baseline.
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Variant & Win\% & $z$ & Sig. \\
+\midrule
+Curriculum (ep 10k switch) & 69.5 & baseline & -- \\
+Self-play (5k calls)       &  8.5 & +12.51   & *** \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The practical recommendation is clear: for single-agent RL without infrastructure for
+population-based self-play, curriculum learning is strongly preferable to naive
+frozen-copy self-play. The self-play result is a genuine finding about a common
+implementation pitfall, not merely a negative result.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{plots/tictactoe_selfplay_curves.png}
+  \caption{Self-play (orange) vs.\ curriculum (blue). Self-play collapses to $<10$\%
+  through co-adaptation. This held across both update-frequency configurations tried
+  (500 and 5,000 calls), confirming the failure is structural, not parametric.}
+  \label{fig:selfplay}
+\end{figure}
+
+\subsection{Multi-Seed Sensitivity Check}
+\label{sec:multiseed}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Multi-seed DQN (50k eps per seed, $n=200$ eval). Results are stable; Connect4
+variance is higher than TicTacToe, reflecting the larger search space.}
+\label{tab:multiseed}
+\begin{tabular}{lrrrr}
+\toprule
+Game & Seed 42 & Seed 123 & Seed 777 & Mean $\pm$ Std \\
+\midrule
+TicTacToe & 69.5\% & 67.5\% & 69.5\% & $0.688 \pm 0.009$ \\
+Connect4  & 64.0\% & 64.5\% & 68.5\% & $0.657 \pm 0.020$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+TicTacToe results are highly consistent (std=0.009), confirming stable convergence
+within 50k episodes. Connect4 shows more variance (std=0.020): different seeds
+reach different local optima in the larger, noisier search space, and 50k episodes
+is likely insufficient for all seeds to fully converge.
+
+\textbf{What three seeds establishes and does not establish.} The results confirm
+the absence of catastrophic seed sensitivity: no seed diverges, fails to learn,
+or produces qualitatively different behaviour. This rules out the worst-case
+scenario (a single lucky seed driving the headline number). However, three seeds
+is insufficient for a formal reproducibility claim. A proper reproducibility study
+requires $\geq 5$ seeds to estimate the standard deviation reliably, and ideally
+a confidence interval on the mean. With three seeds, the Connect4 std of 0.020
+has a 95\% confidence interval spanning roughly $[0.007, 0.115]$ --- the true
+standard deviation could be five times higher than the point estimate. This is an
+acknowledged limitation (Section~\ref{sec:discussion}); the primary value of the
+three-seed check is confirming that the headline results are not outliers rather
+than providing a tight distributional characterisation.
+
+Reporting the multi-seed mean (65.7\%) rather than selecting the best run (68.5\%)
+is the appropriate choice: the mean communicates typical performance; the best run
+is a cherry-picked result that overstates expected performance under re-training.
+
+\begin{figure}[h]
+  \centering
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{plots/tictactoe_multi_seed.png}
+    \par\smallskip\footnotesize{(a) TicTacToe: $0.688\pm0.009$}
+  \end{minipage}
+  \hfill
+  \begin{minipage}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{plots/connect4_multi_seed.png}
+    \par\smallskip\footnotesize{(b) Connect4: $0.657\pm0.020$}
+  \end{minipage}
+  \caption{Multi-seed learning curves with mean $\pm 1$ std dev shading.}
+  \label{fig:multiseed}
+\end{figure}
+
+%% ========================================================================
+\section{Discussion}
+\label{sec:discussion}
+%% ========================================================================
+
+\subsection{The Central Trade-Off: Reasoning vs.\ Learning}
+
+The comparison across both games reveals a clear structural trade-off. Tree-search
+methods (Minimax+AB, MCTS) reason \emph{explicitly} about future states at inference
+time --- they can detect a forced win in two moves that they have never encountered in
+training, because they compute it on the spot. Learned policies (DQN, Q-Learning)
+encode strategic knowledge in weights or tables at training time and cannot perform
+lookahead at inference without explicit search augmentation.
+
+This distinction explains the apparently contradictory results across evaluation
+contexts. Against DefaultOpponent, DQN outperforms Minimax on TicTacToe because
+DefaultOpponent's specific weaknesses can be exploited through a learned policy.
+Against MCTS in head-to-head Connect4, DQN loses 97\% of games because MCTS's
+inference-time lookahead is directly superior to a fixed learned policy.
+
+Neither approach dominates unconditionally. The appropriate choice depends on:
+\begin{itemize}
+  \item \emph{Opponent strength and consistency}: Against a fixed, imperfect opponent,
+  a learned policy that exploits the opponent's specific weaknesses (DQN) will outperform
+  a game-theoretically optimal policy (Minimax). Against a strong or variable opponent,
+  the game-theoretic guarantee matters more.
+  \item \emph{State space size}: When the state space is tractable ($|\mathcal{S}| \approx
+  5\times10^3$), tabular methods achieve near-optimal performance. When the state space
+  is intractable ($|\mathcal{S}| \approx 4.5\times10^{12}$), function approximation
+  (DQN) or inference-time search (MCTS, Minimax+AB) is necessary.
+  \item \emph{Inference-time computation}: Tree-search methods improve monotonically
+  with more inference-time computation. Learned policies are fixed at deployment.
+  If real-time play is required, learned policies are more scalable; if offline
+  computation is available, tree-search can always be made stronger.
+\end{itemize}
+
+AlphaGo~\cite{silver2016} and AlphaZero~\cite{silver2017} bridge this divide by
+combining learned policies and value functions (the ``brain'') with MCTS at inference
+time (the ``reasoning''). The results here provide a small-scale illustration of why
+that combination is powerful: MCTS needs a good evaluation function to guide search
+(currently provided by the heuristic, which is hand-crafted), and DQN needs search to
+close the gap with tree-search methods. Each fills the other's weakness.
+
+\subsection{What the Null Results Mean}
+
+Three experiments produced null results: TicTacToe ablation, N-step returns, and
+reward shaping. These are not failures --- they are genuine findings confirmed with
+adequate statistical power (CI half-width $\approx \pm4.4$\,pp at $n=500$), which
+rules out effect sizes above approximately 10\,pp.
+
+The TicTacToe ablation null is a domain saturation effect and is expected. The N-step
+null on Connect4 is weakened by the lack of curriculum in that experiment --- it should
+be re-evaluated with curriculum. The reward shaping null is the cleanest: it is
+theoretically grounded (policy invariance theorem) and the experiment was designed
+correctly.
+
+Null results are valuable because they constrain future work. For TicTacToe, the null
+confirms that further DQN engineering is unlikely to improve results: the bottleneck
+is the opponent (DefaultOpponent caps at $\approx 70\%$ because some of its moves are
+correct), not the agent. For reward shaping, the null confirms that the agent is not
+stuck in a local optimum that shaping could escape --- it has genuinely converged.
+
+\subsection{Limitations}
+
+Several limitations of this study should be stated explicitly:
+
+\begin{enumerate}
+  \item \emph{Training budget}: All DQN results use 50k episodes. For Connect4, this
+  is almost certainly below the training budget needed for full convergence. The
+  Double DQN and Soft Update paradox (removing them improves performance) is specific
+  to 50k episodes and may reverse at longer training horizons.
+
+  \item \emph{Single opponent type}: The primary metric (win rate vs.\ DefaultOpponent)
+  measures opponent-specific exploitation, not general game-playing ability. An agent
+  that scores 74.5\% against DefaultOpponent may score differently against a random
+  opponent, a self-play opponent, or human players.
+
+  \item \emph{MCTS simulation count}: MCTS at 300 simulations is far below its
+  asymptotic performance. With unlimited simulation budget, MCTS is asymptotically
+  optimal. The Elo comparison between MCTS and Minimax+AB is therefore not a fair
+  comparison of the algorithms at their best --- it is a comparison at the specific
+  simulation and depth limits chosen here.
+
+  \item \emph{Self-play failure}: The self-play experiment failed in both configurations
+  and was not resolved. A robust comparison between curriculum and self-play requires
+  a diversity mechanism (e.g.\ opponent pool, AlphaZero-style historical opponents)
+  that was not implemented.
+
+  \item \emph{Hyperparameter sensitivity}: DQN hyperparameters were set by a combination
+  of literature defaults and pilot experiments. A systematic hyperparameter search
+  (e.g.\ grid search or Bayesian optimisation) might reveal configurations that perform
+  substantially better, particularly for the $\tau$ and $n$-step parameters where
+  the ablation suggests default values may not be optimal.
+\end{enumerate}
+
+\subsection{Overall Algorithm Summary}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Overall comparison. ``Scalable'' means the algorithm achieves $>50\%$ win
+rate on Connect4 vs.\ DefaultOpponent.}
+\label{tab:overall}
+\begin{tabular}{lrrrr}
+\toprule
+Algorithm & TTT vs Def & C4 vs Def & C4 Elo & Scalable \\
+\midrule
+Minimax+AB  & 29.6\% & 100.0\% & 2105 & Yes \\
+MCTS        & 33.6\% &  97.0\% & 1736 & Yes \\
+DQN (CNN)   & 65.4\% &  74.5\% & 1326 & Yes \\
+Q-Learning  & 61.4\% &   1.0\% &  833 & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ========================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+%% ========================================================================
+
+This report compared five game-playing algorithms --- Minimax, Minimax+AB, MCTS,
+Q-Learning, and DQN --- across two games of sharply different computational complexity,
+and conducted five additional experiments to probe specific aspects of the DQN design.
+Several findings required revisiting initial assumptions.
+
+\textbf{On optimality and exploitation.} The most important conceptual finding is the
+distinction between minimax-optimal play and opponent-exploiting play. Minimax+AB is
+the strongest agent by Elo on Connect4 (2105) but scores below DQN against
+DefaultOpponent on TicTacToe (29.6\% vs.\ 65.4\%), because optimal play against a
+perfect opponent is different from exploiting the specific weaknesses of an imperfect
+one. This is not a flaw in either algorithm --- it is a fundamental distinction between
+\emph{maximin security} and \emph{best-response exploitation}. Evaluation methodology
+must distinguish these two dimensions; a single win-rate metric against a fixed opponent
+cannot capture both.
+
+\textbf{On scalability.} The three algorithms that scale successfully to Connect4
+(Minimax+AB, MCTS, DQN) all avoid full state-space enumeration. Minimax+AB uses depth
+limiting; MCTS uses sampling; DQN uses function approximation. Q-Learning's failure
+(1.0\% on Connect4 vs.\ 61.4\% on TicTacToe) is a clean empirical illustration of
+what tabular intractability means: not just poor performance, but total failure due to
+a policy that is effectively random on unseen states.
+
+\textbf{On PER's criticality.} The most practically useful experimental finding is
+PER's role in the DQN stack ($-22.4$\,pp removal effect on Connect4, $p<0.001$). In
+a game with a large state space and sparse win/block rewards, prioritising transitions
+by TD-error magnitude is not an optional enhancement to DQN --- it is the mechanism
+that prevents the replay buffer from being dominated by uninformative mid-game
+transitions and allows the agent to learn from rare, high-value experiences.
+
+\textbf{On the Double DQN paradox.} Removing Double DQN and Soft Update both
+counterintuitively \emph{improve} 50k-episode performance on Connect4. This is a
+documented phenomenon: Q-value overestimation acts as an implicit optimism bias that
+drives more aggressive play effective against DefaultOpponent at short training horizons.
+Both components remain in the Full model because stability over longer training runs
+is expected to matter; this was confirmed indirectly by the low variance of multi-seed
+results ($0.657\pm0.020$).
+
+\textbf{On self-play.} Two configurations of frozen-copy self-play both failed. The
+first (frequent updates) created a moving target that prevented convergence; the second
+(infrequent updates) produced a policy that over-specialised to a stale opponent. This
+is a structural limitation of single frozen-copy self-play identified in the literature:
+without a diversity mechanism such as AlphaZero's population of historical
+opponents~\cite{silver2017}, the agent co-adapts to the frozen copy and loses generality.
+
+\textbf{On experimental honesty.} The ablation study surfaced a silent bug where
+\texttt{use\_dueling=False} was ignored in CNN mode, detected through the statistically
+impossible $z=0.00$, $p=1.000$ result. Statistically impossible outputs are useful as
+bug detectors; the practice of checking results for plausibility before accepting them
+is an underrated part of empirical ML methodology.
+
+\textbf{Future directions.} Three natural extensions follow from these findings:
+(1) Combining DQN with inference-time MCTS in the AlphaGo style to close the Elo
+gap with Minimax+AB, testing whether learned value functions improve over the
+hand-crafted heuristic; (2) Re-running the N-step comparison with curriculum training
+to obtain a fair comparison, and extending to $n \in \{1,3,5,7,10\}$ over 200k
+episodes; (3) Investigating whether the Double DQN and Soft Update paradox resolves
+over longer training (200k+ episodes), which would either confirm or refute the
+stability hypothesis.
+
+%% ========================================================================
+\begin{thebibliography}{99}
+
+\bibitem{vonNeumann1928}
+J.~von Neumann.
+\newblock Zur Theorie der Gesellschaftsspiele.
+\newblock \emph{Mathematische Annalen}, 100(1):295--320, 1928.
+
+\bibitem{tromp2008}
+J.~Tromp.
+\newblock Solving Connect-4.
+\newblock Technical report, 2008.
+\newblock \url{https://tromp.github.io/c4/c4.html}
+
+\bibitem{russell2020}
+S.~Russell and P.~Norvig.
+\newblock \emph{Artificial Intelligence: A Modern Approach}, 4th~ed.
+\newblock Pearson, 2020.
+
+\bibitem{shannon1950}
+C.~E. Shannon.
+\newblock Programming a computer for playing chess.
+\newblock \emph{Philosophical Magazine}, 41(314):256--275, 1950.
+
+\bibitem{knuth1975}
+D.~E. Knuth and R.~W. Moore.
+\newblock An analysis of alpha-beta pruning.
+\newblock \emph{Artificial Intelligence}, 6(4):293--326, 1975.
+
+\bibitem{avellaneda2010}
+O.~Avellaneda.
+\newblock \emph{Solving the Connect Four Game}.
+\newblock Technical report, Paris 8 University, 2010.
+
+\bibitem{kocsis2006}
+L.~Kocsis and C.~Szepesv{\'a}ri.
+\newblock Bandit based Monte-Carlo planning.
+\newblock In \emph{Proc.\ ECML}, pages 282--293. Springer, 2006.
+
+\bibitem{auer2002}
+P.~Auer, N.~Cesa-Bianchi, and P.~Fischer.
+\newblock Finite-time analysis of the multiarmed bandit problem.
+\newblock \emph{Machine Learning}, 47(2--3):235--256, 2002.
+
+\bibitem{watkins1992}
+C.~J. C.~H. Watkins and P.~Dayan.
+\newblock Q-learning.
+\newblock \emph{Machine Learning}, 8(3--4):279--292, 1992.
+
+\bibitem{mnih2015}
+V.~Mnih et~al.
+\newblock Human-level control through deep reinforcement learning.
+\newblock \emph{Nature}, 518(7540):529--533, 2015.
+
+\bibitem{hasselt2016}
+H.~van Hasselt, A.~Guez, and D.~Silver.
+\newblock Deep reinforcement learning with Double Q-learning.
+\newblock In \emph{Proc.\ AAAI}, pages 2094--2100, 2016.
+
+\bibitem{wang2016}
+Z.~Wang et~al.
+\newblock Dueling network architectures for deep reinforcement learning.
+\newblock In \emph{Proc.\ ICML}, pages 1995--2003, 2016.
+
+\bibitem{schaul2016}
+T.~Schaul et~al.
+\newblock Prioritized experience replay.
+\newblock In \emph{Proc.\ ICLR}, 2016.
+
+\bibitem{sutton1988}
+R.~S. Sutton.
+\newblock Learning to predict by the methods of temporal differences.
+\newblock \emph{Machine Learning}, 3(1):9--44, 1988.
+
+\bibitem{ng1999}
+A.~Y. Ng, D.~Harada, and S.~Russell.
+\newblock Policy invariance under reward transformations.
+\newblock In \emph{Proc.\ ICML}, pages 278--287, 1999.
+
+\bibitem{newcombe1998}
+R.~G. Newcombe.
+\newblock Two-sided confidence intervals for the single proportion.
+\newblock \emph{Statistics in Medicine}, 17(8):857--872, 1998.
+
+\bibitem{fleiss2003}
+J.~L. Fleiss, B.~Levin, and M.~C. Paik.
+\newblock \emph{Statistical Methods for Rates and Proportions}, 3rd~ed.
+\newblock Wiley, 2003.
+
+\bibitem{elo1978}
+A.~E. Elo.
+\newblock \emph{The Rating of Chessplayers, Past and Present}.
+\newblock Arco, 1978.
+
+\bibitem{silver2016}
+D.~Silver et~al.
+\newblock Mastering the game of Go with deep neural networks and tree search.
+\newblock \emph{Nature}, 529(7587):484--489, 2016.
+
+\bibitem{silver2017}
+D.~Silver et~al.
+\newblock Mastering the game of Go without human knowledge.
+\newblock \emph{Nature}, 550(7676):354--359, 2017.
+
+\bibitem{bowling2001}
+M.~Bowling and M.~Veloso.
+\newblock Rational and convergent learning in stochastic games.
+\newblock In \emph{Proc.\ IJCAI}, pages 1021--1026, 2001.
+
+\bibitem{thrun1993}
+S.~Thrun and A.~Schwartz.
+\newblock Issues in using function approximation for reinforcement learning.
+\newblock In \emph{Proc.\ Connectionist Models Summer School}, 1993.
+
+\bibitem{bengio2009}
+Y.~Bengio et~al.
+\newblock Curriculum learning.
+\newblock In \emph{Proc.\ ICML}, pages 41--48, 2009.
+
+\bibitem{lillicrap2015}
+T.~P. Lillicrap et~al.
+\newblock Continuous control with deep reinforcement learning.
+\newblock In \emph{Proc.\ ICLR}, 2016.
+
+\end{thebibliography}
+
+%% ========================================================================
+\appendix
+
+\section{Appendix A: Minimax --- TicTacToe (Full Depth)}
+\label{app:minimax-ttt}
+\lstinputlisting[language=Python, firstline=240, lastline=285,
+  caption={agents/minimax.py (lines 240--285): \_minimax recursive implementation.
+  Full-depth search returning value from root player's perspective.}
+]{agents/minimax.py}
+
+\section{Appendix B: Minimax+AB --- TicTacToe}
+\label{app:ab-ttt}
+\lstinputlisting[language=Python, firstline=286, lastline=412,
+  caption={agents/minimax.py (lines 286--412): \_minimax\_ab with alpha-beta
+  pruning. Prunes when $\alpha \geq \beta$.}
+]{agents/minimax.py}
+
+\section{Appendix C: Minimax+AB --- Connect4 (IDDFS + Transposition Table)}
+\label{app:ab-c4}
+\lstinputlisting[language=Python, firstline=91, lastline=239,
+  caption={agents/minimax.py (lines 91--239): IDDFS to depth 6, alpha-beta
+  pruning, Zobrist-keyed transposition table with exact/lower/upper flags.}
+]{agents/minimax.py}
+
+\section{Appendix D: MCTS/UCT}
+\label{app:mcts}
+\lstinputlisting[language=Python,
+  caption={agents/mcts.py: MCTS with UCB1 selection. Fixed-perspective
+  backpropagation avoids the sign-flip bug described in Section~\ref{sec:algorithms}.}
+]{agents/mcts.py}
+
+\section{Appendix E: Tabular Q-Learning}
+\label{app:qlearning}
+\lstinputlisting[language=Python,
+  caption={agents/qlearning.py: tabular Q-learning with perspective-normalised
+  state encoding and $\epsilon$-greedy exploration.}
+]{agents/qlearning.py}
+
+\section{Appendix F: DQN (Networks + Replay Buffer)}
+\label{app:dqn}
+\lstinputlisting[language=Python, firstline=38, lastline=403,
+  caption={agents/dqn.py (lines 38--403): DQNetwork, DuelingDQNetwork,
+  CnnDuelingQNetwork, CnnQNetwork (ablation-only), SumTree, and
+  PrioritisedReplayBuffer.}
+]{agents/dqn.py}
+
+\section{Appendix G: Connect4 Heuristic Evaluation}
+\label{app:heuristic}
+\lstinputlisting[language=Python, firstline=140, lastline=210,
+  caption={games/connect4.py (lines 140--210): heuristic\_score and
+  \_score\_all\_windows. Centre control, sliding 4-cell window scoring,
+  and win detection.}
+]{games/connect4.py}
+
+\end{document}

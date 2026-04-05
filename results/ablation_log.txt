@@ -1,0 +1,95 @@
+  [--reset] Clearing all ablation checkpoints for a fresh run.
+
+============================================================
+  DQN Ablation Study — TicTacToe
+  Episodes per variant : 50,000
+  Variants             : 5
+  Seed                 : 42
+============================================================
+
+  [1/5] Variant: Full
+    Full baseline (all improvements enabled)
+    [ 5000/50000] win=0.654 draw=0.296 loss=0.050 | eps=0.0653 | 47s  [ckpt saved]
+    [10000/50000] win=0.674 draw=0.292 loss=0.034 | eps=0.0500 | 101s  [ckpt saved]
+    [15000/50000] win=0.666 draw=0.296 loss=0.038 | eps=0.0500 | 165s  [ckpt saved]
+    [20000/50000] win=0.662 draw=0.306 loss=0.032 | eps=0.0500 | 230s  [ckpt saved]
+    [25000/50000] win=0.674 draw=0.314 loss=0.012 | eps=0.0500 | 296s  [ckpt saved]
+    [30000/50000] win=0.682 draw=0.286 loss=0.032 | eps=0.0500 | 365s  [ckpt saved]
+    [35000/50000] win=0.666 draw=0.290 loss=0.044 | eps=0.0500 | 430s  [ckpt saved]
+    [40000/50000] win=0.700 draw=0.268 loss=0.032 | eps=0.0500 | 496s  [ckpt saved]
+    [45000/50000] win=0.650 draw=0.332 loss=0.018 | eps=0.0500 | 563s  [ckpt saved]
+    [50000/50000] win=0.686 draw=0.294 loss=0.020 | eps=0.0500 | 629s  [ckpt saved]
+    Done -- final win rate: 0.686  (629s)
+
+  [2/5] Variant: No Double DQN
+    Overrides: {'use_double_dqn': False}
+    [ 5000/50000] win=0.646 draw=0.314 loss=0.040 | eps=0.0641 | 56s  [ckpt saved]
+    [10000/50000] win=0.660 draw=0.310 loss=0.030 | eps=0.0500 | 120s  [ckpt saved]
+    [15000/50000] win=0.652 draw=0.328 loss=0.020 | eps=0.0500 | 185s  [ckpt saved]
+    [20000/50000] win=0.690 draw=0.286 loss=0.024 | eps=0.0500 | 249s  [ckpt saved]
+    [25000/50000] win=0.668 draw=0.320 loss=0.012 | eps=0.0500 | 312s  [ckpt saved]
+    [30000/50000] win=0.664 draw=0.326 loss=0.010 | eps=0.0500 | 375s  [ckpt saved]
+    [35000/50000] win=0.680 draw=0.294 loss=0.026 | eps=0.0500 | 440s  [ckpt saved]
+    [40000/50000] win=0.704 draw=0.274 loss=0.022 | eps=0.0500 | 504s  [ckpt saved]
+    [45000/50000] win=0.684 draw=0.290 loss=0.026 | eps=0.0500 | 566s  [ckpt saved]
+    [50000/50000] win=0.664 draw=0.312 loss=0.024 | eps=0.0500 | 632s  [ckpt saved]
+    Done -- final win rate: 0.664  (632s)
+
+  [3/5] Variant: No Dueling
+    Overrides: {'use_dueling': False}
+    [ 5000/50000] win=0.620 draw=0.346 loss=0.034 | eps=0.0637 | 51s  [ckpt saved]
+    [10000/50000] win=0.680 draw=0.282 loss=0.038 | eps=0.0500 | 103s  [ckpt saved]
+    [15000/50000] win=0.656 draw=0.312 loss=0.032 | eps=0.0500 | 156s  [ckpt saved]
+    [20000/50000] win=0.680 draw=0.302 loss=0.018 | eps=0.0500 | 209s  [ckpt saved]
+    [25000/50000] win=0.664 draw=0.298 loss=0.038 | eps=0.0500 | 265s  [ckpt saved]
+    [30000/50000] win=0.648 draw=0.328 loss=0.024 | eps=0.0500 | 319s  [ckpt saved]
+    [35000/50000] win=0.674 draw=0.306 loss=0.020 | eps=0.0500 | 372s  [ckpt saved]
+    [40000/50000] win=0.656 draw=0.302 loss=0.042 | eps=0.0500 | 425s  [ckpt saved]
+    [45000/50000] win=0.636 draw=0.332 loss=0.032 | eps=0.0500 | 482s  [ckpt saved]
+    [50000/50000] win=0.664 draw=0.312 loss=0.024 | eps=0.0500 | 538s  [ckpt saved]
+    Done -- final win rate: 0.664  (538s)
+
+  [4/5] Variant: No PER
+    Overrides: {'use_per': False}
+    [ 5000/50000] win=0.626 draw=0.340 loss=0.034 | eps=0.0630 | 53s  [ckpt saved]
+    [10000/50000] win=0.702 draw=0.266 loss=0.032 | eps=0.0500 | 112s  [ckpt saved]
+    [15000/50000] win=0.660 draw=0.292 loss=0.048 | eps=0.0500 | 170s  [ckpt saved]
+    [20000/50000] win=0.672 draw=0.302 loss=0.026 | eps=0.0500 | 231s  [ckpt saved]
+    [25000/50000] win=0.668 draw=0.312 loss=0.020 | eps=0.0500 | 289s  [ckpt saved]
+    [30000/50000] win=0.678 draw=0.292 loss=0.030 | eps=0.0500 | 348s  [ckpt saved]
+    [35000/50000] win=0.682 draw=0.304 loss=0.014 | eps=0.0500 | 406s  [ckpt saved]
+    [40000/50000] win=0.690 draw=0.248 loss=0.062 | eps=0.0500 | 471s  [ckpt saved]
+    [45000/50000] win=0.648 draw=0.318 loss=0.034 | eps=0.0500 | 529s  [ckpt saved]
+    [50000/50000] win=0.698 draw=0.274 loss=0.028 | eps=0.0500 | 587s  [ckpt saved]
+    Done -- final win rate: 0.698  (587s)
+
+  [5/5] Variant: No Soft Update
+    Overrides: {'tau': 0.0}
+    [ 5000/50000] win=0.626 draw=0.346 loss=0.028 | eps=0.0613 | 56s  [ckpt saved]
+    [10000/50000] win=0.642 draw=0.318 loss=0.040 | eps=0.0500 | 119s  [ckpt saved]
+    [15000/50000] win=0.676 draw=0.304 loss=0.020 | eps=0.0500 | 180s  [ckpt saved]
+    [20000/50000] win=0.668 draw=0.290 loss=0.042 | eps=0.0500 | 241s  [ckpt saved]
+    [25000/50000] win=0.684 draw=0.276 loss=0.040 | eps=0.0500 | 302s  [ckpt saved]
+    [30000/50000] win=0.652 draw=0.308 loss=0.040 | eps=0.0500 | 355s  [ckpt saved]
+    [35000/50000] win=0.652 draw=0.316 loss=0.032 | eps=0.0500 | 406s  [ckpt saved]
+    [40000/50000] win=0.658 draw=0.306 loss=0.036 | eps=0.0500 | 467s  [ckpt saved]
+    [45000/50000] win=0.672 draw=0.292 loss=0.036 | eps=0.0500 | 529s  [ckpt saved]
+    [50000/50000] win=0.688 draw=0.292 loss=0.020 | eps=0.0500 | 593s  [ckpt saved]
+    Done -- final win rate: 0.688  (593s)
+
+  ------------------------------------------------------------------------
+  Variant                    Win    Draw    Loss   z (vs Full)        p   sig
+  ------------------------------------------------------------------------
+  Full                     0.686   0.294   0.020    (baseline)
+  No Double DQN            0.664   0.312   0.024         +0.74   0.4577    ns
+  No Dueling               0.664   0.312   0.024         +0.74   0.4577    ns
+  No PER                   0.698   0.274   0.028         -0.41   0.6811    ns
+  No Soft Update           0.688   0.292   0.020         -0.07   0.9456    ns
+  ------------------------------------------------------------------------
+  (* p<0.05  ** p<0.01  *** p<0.001  ns=not significant vs Full baseline)
+
+  Results saved to results/ablation_tictactoe.json
+  Saved: plots/tictactoe_ablation_curves.png
+  Saved: plots/tictactoe_ablation_bar.png
+
+Ablation study complete.

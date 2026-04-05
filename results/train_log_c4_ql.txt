@@ -1,0 +1,35 @@
+
+============================================================
+  Game:           CONNECT4
+  Agent:          QLEARNING
+  Train opponent: random
+  Eval opponent:  DefaultOpponent(win > block > random)
+  Episodes:       500,000
+============================================================
+
+  [ 25000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 10s
+  [ 50000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 19s
+  [ 75000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 28s
+  [100000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 37s
+  [125000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 46s
+  [150000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 55s
+  [175000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 64s
+  [200000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 73s
+  [225000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 82s
+  [250000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 93s
+  [275000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 107s
+  [300000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 119s
+  [325000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 131s
+  [350000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 144s
+  [375000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 157s
+  [400000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 168s
+  [425000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 180s
+  [450000/500000] win=0.040 draw=0.000 loss=0.960 | eps=0.0500 | 193s
+  [475000/500000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 205s
+  [500000/500000] win=0.000 draw=0.000 loss=1.000 | eps=0.0500 | 218s
+
+Model saved to: models/qlearning_connect4.pkl
+Training history saved to: results\qlearning_connect4_history.json
+
+Training completed in 220.7s  (3.7 min)
+Final win rate vs DefaultOpponent: 0.000

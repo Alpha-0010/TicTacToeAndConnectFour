@@ -1,0 +1,55 @@
+============================================================
+  Reward Shaping Comparison -- Connect4 DQN
+  Episodes per variant : 50,000
+  Curriculum switch    : ep 25,000
+  Seed                 : 42
+============================================================
+
+  [1/2] No Shaping (baseline)
+    [ 5000/50000] win=0.070  eps=0.2381  200s  [phase1-random]  [ckpt saved]
+    [10000/50000] win=0.120  eps=0.0603  421s  [phase1-random]  [ckpt saved]
+    [15000/50000] win=0.145  eps=0.0500  623s  [phase1-random]  [ckpt saved]
+    [20000/50000] win=0.140  eps=0.0500  813s  [phase1-random]  [ckpt saved]
+    [25000/50000] win=0.080  eps=0.0500  989s  [phase1-random]  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.125  eps=0.0500  1219s  [phase2-default]  [ckpt saved]
+    [35000/50000] win=0.410  eps=0.0500  1473s  [phase2-default]  [ckpt saved]
+    [40000/50000] win=0.630  eps=0.0500  1723s  [phase2-default]  [ckpt saved]
+    [45000/50000] win=0.625  eps=0.0500  1964s  [phase2-default]  [ckpt saved]
+    [50000/50000] win=0.640  eps=0.0500  2205s  [phase2-default]  [ckpt saved]
+    Done -- final win rate: 0.640  (2205s)
+
+  [2/2] With Shaping
+    [ 5000/50000] win=0.090  eps=0.2233  208s  [phase1-random]  [ckpt saved]
+    [10000/50000] win=0.095  eps=0.0501  438s  [phase1-random]  [ckpt saved]
+    [15000/50000] win=0.125  eps=0.0500  668s  [phase1-random]  [ckpt saved]
+    [20000/50000] win=0.160  eps=0.0500  874s  [phase1-random]  [ckpt saved]
+    [25000/50000] win=0.130  eps=0.0500  1080s  [phase1-random]  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.365  eps=0.0500  1310s  [phase2-default]  [ckpt saved]
+    [35000/50000] win=0.640  eps=0.0500  1589s  [phase2-default]  [ckpt saved]
+    [40000/50000] win=0.740  eps=0.0500  1886s  [phase2-default]  [ckpt saved]
+    [45000/50000] win=0.785  eps=0.0500  2184s  [phase2-default]  [ckpt saved]
+    [50000/50000] win=0.660  eps=0.0500  2483s  [phase2-default]  [ckpt saved]
+    Done -- final win rate: 0.660  (2483s)
+
+  ------------------------------------------------------------------------
+  Variant                      Win Rate           95% CI         z         p   sig
+  ------------------------------------------------------------------------
+  No Shaping (baseline)           0.640 [0.571, 0.703]  (baseline)
+  With Shaping                    0.660 [0.592, 0.722]     -0.42    0.6750    ns
+  ------------------------------------------------------------------------
+  (* p<0.05  ** p<0.01  *** p<0.001  ns = not significant vs no-shaping baseline)
+
+  [Note] Reward shaping on TicTacToe is a provable no-op (heuristic_score=0).
+         Connect4 is the meaningful test case (2-/3-in-a-row + center heuristic).
+
+  Results saved to results/reward_shaping_comparison.json
+  Saved: plots/connect4_shaping_curves.png
+  Saved: plots/connect4_shaping_bar.png
+
+Reward shaping comparison complete.

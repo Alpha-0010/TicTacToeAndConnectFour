@@ -1,0 +1,62 @@
+  [--reset] Clearing all nstep checkpoints for a fresh run.
+
+============================================================
+  N-step DQN Comparison -- TicTacToe
+  Episodes per variant : 50,000
+  Seed                 : 42
+  Checkpoints saved to : models/nstep_ckpt_tictactoe_n*.pt
+============================================================
+
+  [1/3] n=1 (standard)
+    [ 5000/50000] win=0.630  eps=0.0629  111s  [ckpt saved]
+    [10000/50000] win=0.660  eps=0.0500  226s  [ckpt saved]
+    [15000/50000] win=0.700  eps=0.0500  339s  [ckpt saved]
+    [20000/50000] win=0.710  eps=0.0500  447s  [ckpt saved]
+    [25000/50000] win=0.630  eps=0.0500  556s  [ckpt saved]
+    [30000/50000] win=0.685  eps=0.0500  667s  [ckpt saved]
+    [35000/50000] win=0.705  eps=0.0500  777s  [ckpt saved]
+    [40000/50000] win=0.705  eps=0.0500  888s  [ckpt saved]
+    [45000/50000] win=0.635  eps=0.0500  998s  [ckpt saved]
+    [50000/50000] win=0.685  eps=0.0500  1110s  [ckpt saved]
+    Done -- final win rate: 0.685  (1110s)
+
+  [2/3] n=3 (3-step)
+    [ 5000/50000] win=0.565  eps=0.0639  97s  [ckpt saved]
+    [10000/50000] win=0.575  eps=0.0500  200s  [ckpt saved]
+    [15000/50000] win=0.580  eps=0.0500  303s  [ckpt saved]
+    [20000/50000] win=0.595  eps=0.0500  408s  [ckpt saved]
+    [25000/50000] win=0.610  eps=0.0500  506s  [ckpt saved]
+    [30000/50000] win=0.660  eps=0.0500  602s  [ckpt saved]
+    [35000/50000] win=0.685  eps=0.0500  691s  [ckpt saved]
+    [40000/50000] win=0.690  eps=0.0500  789s  [ckpt saved]
+    [45000/50000] win=0.645  eps=0.0500  886s  [ckpt saved]
+    [50000/50000] win=0.645  eps=0.0500  983s  [ckpt saved]
+    Done -- final win rate: 0.645  (983s)
+
+  [3/3] n=5 (5-step)
+    [ 5000/50000] win=0.465  eps=0.0565  88s  [ckpt saved]
+    [10000/50000] win=0.545  eps=0.0500  184s  [ckpt saved]
+    [15000/50000] win=0.520  eps=0.0500  277s  [ckpt saved]
+    [20000/50000] win=0.540  eps=0.0500  371s  [ckpt saved]
+    [25000/50000] win=0.600  eps=0.0500  464s  [ckpt saved]
+    [30000/50000] win=0.600  eps=0.0500  552s  [ckpt saved]
+    [35000/50000] win=0.710  eps=0.0500  644s  [ckpt saved]
+    [40000/50000] win=0.655  eps=0.0500  735s  [ckpt saved]
+    [45000/50000] win=0.635  eps=0.0500  825s  [ckpt saved]
+    [50000/50000] win=0.690  eps=0.0500  917s  [ckpt saved]
+    Done -- final win rate: 0.690  (917s)
+
+  ------------------------------------------------------------------------------
+  Variant                  Win Rate           95% CI    z vs n=1         p   sig
+  ------------------------------------------------------------------------------
+  n=1 (standard)              0.685 [0.618, 0.745]  (baseline)
+  n=3 (3-step)                0.645 [0.577, 0.708]       +0.85    0.3967    ns
+  n=5 (5-step)                0.690 [0.623, 0.750]       -0.11    0.9141    ns
+  ------------------------------------------------------------------------------
+  (* p<0.05  ** p<0.01  *** p<0.001  ns = not significant vs n=1 baseline)
+
+  Results saved to results/nstep_comparison_tictactoe.json
+  Saved: plots/tictactoe_nstep_curves.png
+  Saved: plots/tictactoe_nstep_bar.png
+
+N-step comparison complete.

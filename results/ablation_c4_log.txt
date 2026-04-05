@@ -1,0 +1,110 @@
+  [--reset] Clearing all ablation checkpoints for a fresh run.
+
+============================================================
+  DQN Ablation Study — Connect4
+  Episodes per variant : 50,000
+  Variants             : 5
+  Seed                 : 42
+============================================================
+
+  [1/5] Variant: Full
+    Full baseline (all improvements enabled)
+    [ 5000/50000] win=0.084 draw=0.006 loss=0.910 | eps=0.2381 | 226s  [ckpt saved]
+    [10000/50000] win=0.064 draw=0.002 loss=0.934 | eps=0.0599 | 494s  [ckpt saved]
+    [15000/50000] win=0.118 draw=0.002 loss=0.880 | eps=0.0500 | 761s  [ckpt saved]
+    [20000/50000] win=0.092 draw=0.002 loss=0.906 | eps=0.0500 | 985s  [ckpt saved]
+    [25000/50000] win=0.118 draw=0.002 loss=0.880 | eps=0.0500 | 1196s  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.154 draw=0.006 loss=0.840 | eps=0.0500 | 1473s  [ckpt saved]
+    [35000/50000] win=0.432 draw=0.014 loss=0.554 | eps=0.0500 | 1780s  [ckpt saved]
+    [40000/50000] win=0.646 draw=0.028 loss=0.326 | eps=0.0500 | 2104s  [ckpt saved]
+    [45000/50000] win=0.644 draw=0.032 loss=0.324 | eps=0.0500 | 2423s  [ckpt saved]
+    [50000/50000] win=0.690 draw=0.034 loss=0.276 | eps=0.0500 | 2743s  [ckpt saved]
+    Done -- final win rate: 0.690  (2743s)
+
+  [2/5] Variant: No Double DQN
+    Overrides: {'use_double_dqn': False}
+    [ 5000/50000] win=0.094 draw=0.006 loss=0.900 | eps=0.2277 | 236s  [ckpt saved]
+    [10000/50000] win=0.088 draw=0.008 loss=0.904 | eps=0.0553 | 493s  [ckpt saved]
+    [15000/50000] win=0.070 draw=0.004 loss=0.926 | eps=0.0500 | 721s  [ckpt saved]
+    [20000/50000] win=0.064 draw=0.000 loss=0.936 | eps=0.0500 | 938s  [ckpt saved]
+    [25000/50000] win=0.062 draw=0.000 loss=0.938 | eps=0.0500 | 1136s  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.110 draw=0.002 loss=0.888 | eps=0.0500 | 1390s  [ckpt saved]
+    [35000/50000] win=0.526 draw=0.038 loss=0.436 | eps=0.0500 | 1688s  [ckpt saved]
+    [40000/50000] win=0.660 draw=0.034 loss=0.306 | eps=0.0500 | 2020s  [ckpt saved]
+    [45000/50000] win=0.736 draw=0.042 loss=0.222 | eps=0.0500 | 2355s  [ckpt saved]
+    [50000/50000] win=0.798 draw=0.022 loss=0.180 | eps=0.0500 | 2686s  [ckpt saved]
+    Done -- final win rate: 0.798  (2686s)
+
+  [3/5] Variant: No Dueling
+    Overrides: {'use_dueling': False}
+    [ 5000/50000] win=0.100 draw=0.008 loss=0.892 | eps=0.2309 | 214s  [ckpt saved]
+    [10000/50000] win=0.136 draw=0.004 loss=0.860 | eps=0.0558 | 442s  [ckpt saved]
+    [15000/50000] win=0.116 draw=0.006 loss=0.878 | eps=0.0500 | 664s  [ckpt saved]
+    [20000/50000] win=0.106 draw=0.002 loss=0.892 | eps=0.0500 | 880s  [ckpt saved]
+    [25000/50000] win=0.066 draw=0.004 loss=0.930 | eps=0.0500 | 1089s  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.092 draw=0.002 loss=0.906 | eps=0.0500 | 1320s  [ckpt saved]
+    [35000/50000] win=0.288 draw=0.010 loss=0.702 | eps=0.0500 | 1575s  [ckpt saved]
+    [40000/50000] win=0.500 draw=0.032 loss=0.468 | eps=0.0500 | 1871s  [ckpt saved]
+    [45000/50000] win=0.690 draw=0.036 loss=0.274 | eps=0.0500 | 2191s  [ckpt saved]
+    [50000/50000] win=0.654 draw=0.048 loss=0.298 | eps=0.0500 | 2514s  [ckpt saved]
+    Done -- final win rate: 0.654  (2514s)
+
+  [4/5] Variant: No PER
+    Overrides: {'use_per': False}
+    [ 5000/50000] win=0.046 draw=0.002 loss=0.952 | eps=0.2312 | 229s  [ckpt saved]
+    [10000/50000] win=0.032 draw=0.000 loss=0.968 | eps=0.0578 | 471s  [ckpt saved]
+    [15000/50000] win=0.096 draw=0.004 loss=0.900 | eps=0.0500 | 689s  [ckpt saved]
+    [20000/50000] win=0.076 draw=0.002 loss=0.922 | eps=0.0500 | 888s  [ckpt saved]
+    [25000/50000] win=0.084 draw=0.008 loss=0.908 | eps=0.0500 | 1073s  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.110 draw=0.000 loss=0.890 | eps=0.0500 | 1330s  [ckpt saved]
+    [35000/50000] win=0.286 draw=0.000 loss=0.714 | eps=0.0500 | 1585s  [ckpt saved]
+    [40000/50000] win=0.362 draw=0.002 loss=0.636 | eps=0.0500 | 1856s  [ckpt saved]
+    [45000/50000] win=0.412 draw=0.000 loss=0.588 | eps=0.0500 | 2075s  [ckpt saved]
+    [50000/50000] win=0.466 draw=0.004 loss=0.530 | eps=0.0500 | 2297s  [ckpt saved]
+    Done -- final win rate: 0.466  (2297s)
+
+  [5/5] Variant: No Soft Update
+    Overrides: {'tau': 0.0}
+    [ 5000/50000] win=0.098 draw=0.000 loss=0.902 | eps=0.2647 | 235s  [ckpt saved]
+    [10000/50000] win=0.070 draw=0.004 loss=0.926 | eps=0.0802 | 463s  [ckpt saved]
+    [15000/50000] win=0.118 draw=0.004 loss=0.878 | eps=0.0500 | 651s  [ckpt saved]
+    [20000/50000] win=0.136 draw=0.000 loss=0.864 | eps=0.0500 | 834s  [ckpt saved]
+    [25000/50000] win=0.150 draw=0.006 loss=0.844 | eps=0.0500 | 1005s  [ckpt saved]
+
+    [Curriculum] Ep 25001: switched to DefaultOpponent
+
+    [30000/50000] win=0.338 draw=0.000 loss=0.662 | eps=0.0500 | 1267s  [ckpt saved]
+    [35000/50000] win=0.646 draw=0.020 loss=0.334 | eps=0.0500 | 1538s  [ckpt saved]
+    [40000/50000] win=0.656 draw=0.020 loss=0.324 | eps=0.0500 | 1813s  [ckpt saved]
+    [45000/50000] win=0.728 draw=0.006 loss=0.266 | eps=0.0500 | 2079s  [ckpt saved]
+    [50000/50000] win=0.784 draw=0.008 loss=0.208 | eps=0.0500 | 2333s  [ckpt saved]
+    Done -- final win rate: 0.784  (2333s)
+
+  ------------------------------------------------------------------------
+  Variant                    Win    Draw    Loss   z (vs Full)        p   sig
+  ------------------------------------------------------------------------
+  Full                     0.690   0.034   0.276    (baseline)
+  No Double DQN            0.798   0.022   0.180         -3.91   0.0001   ***
+  No Dueling               0.654   0.048   0.298         +1.21   0.2254    ns
+  No PER                   0.466   0.004   0.530         +7.17   0.0000   ***
+  No Soft Update           0.784   0.008   0.208         -3.38   0.0007   ***
+  ------------------------------------------------------------------------
+  (* p<0.05  ** p<0.01  *** p<0.001  ns=not significant vs Full baseline)
+
+  Results saved to results/ablation_connect4.json
+  Saved: plots/connect4_ablation_curves.png
+  Saved: plots/connect4_ablation_bar.png
+
+Ablation study complete.

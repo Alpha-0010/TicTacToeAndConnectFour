@@ -1,0 +1,69 @@
+
+============================================================
+  Multi-seed DQN Evaluation -- TicTacToe
+  Seeds            : [42, 123, 777]
+  Episodes/seed    : 50,000
+  Curriculum switch: ep 10,000
+============================================================
+
+  [Seed 1/3] seed=42
+      seed=42  [ 5000/50000] win=0.660  eps=0.0653  44s  [ckpt saved]
+      seed=42  [10000/50000] win=0.730  eps=0.0500  94s  [ckpt saved]
+      seed=42  [15000/50000] win=0.660  eps=0.0500  145s  [ckpt saved]
+      seed=42  [20000/50000] win=0.660  eps=0.0500  195s  [ckpt saved]
+      seed=42  [25000/50000] win=0.720  eps=0.0500  244s  [ckpt saved]
+      seed=42  [30000/50000] win=0.690  eps=0.0500  292s  [ckpt saved]
+      seed=42  [35000/50000] win=0.605  eps=0.0500  343s  [ckpt saved]
+      seed=42  [40000/50000] win=0.665  eps=0.0500  394s  [ckpt saved]
+      seed=42  [45000/50000] win=0.645  eps=0.0500  445s  [ckpt saved]
+      seed=42  [50000/50000] win=0.695  eps=0.0500  495s  [ckpt saved]
+    Done -- final win rate: 0.695  (495s)
+
+  [Seed 2/3] seed=123
+      seed=123  [ 5000/50000] win=0.630  eps=0.0635  45s  [ckpt saved]
+      seed=123  [10000/50000] win=0.635  eps=0.0500  96s  [ckpt saved]
+      seed=123  [15000/50000] win=0.685  eps=0.0500  145s  [ckpt saved]
+      seed=123  [20000/50000] win=0.650  eps=0.0500  194s  [ckpt saved]
+      seed=123  [25000/50000] win=0.640  eps=0.0500  244s  [ckpt saved]
+      seed=123  [30000/50000] win=0.710  eps=0.0500  293s  [ckpt saved]
+      seed=123  [35000/50000] win=0.635  eps=0.0500  345s  [ckpt saved]
+      seed=123  [40000/50000] win=0.640  eps=0.0500  396s  [ckpt saved]
+      seed=123  [45000/50000] win=0.660  eps=0.0500  445s  [ckpt saved]
+      seed=123  [50000/50000] win=0.675  eps=0.0500  494s  [ckpt saved]
+    Done -- final win rate: 0.675  (494s)
+
+  [Seed 3/3] seed=777
+      seed=777  [ 5000/50000] win=0.605  eps=0.0612  45s  [ckpt saved]
+      seed=777  [10000/50000] win=0.695  eps=0.0500  97s  [ckpt saved]
+      seed=777  [15000/50000] win=0.680  eps=0.0500  147s  [ckpt saved]
+      seed=777  [20000/50000] win=0.675  eps=0.0500  196s  [ckpt saved]
+      seed=777  [25000/50000] win=0.700  eps=0.0500  245s  [ckpt saved]
+      seed=777  [30000/50000] win=0.690  eps=0.0500  295s  [ckpt saved]
+      seed=777  [35000/50000] win=0.705  eps=0.0500  347s  [ckpt saved]
+      seed=777  [40000/50000] win=0.705  eps=0.0500  398s  [ckpt saved]
+      seed=777  [45000/50000] win=0.670  eps=0.0500  448s  [ckpt saved]
+      seed=777  [50000/50000] win=0.695  eps=0.0500  497s  [ckpt saved]
+    Done -- final win rate: 0.695  (497s)
+
+  ============================================================
+  TicTacToe DQN -- Multi-seed Summary (3 seeds)
+  ============================================================
+  Seeds tested   : [42, 123, 777]
+  Final win rates: ['0.695', '0.675', '0.695']
+  Mean ± Std     : 0.688 ± 0.009
+  Range          : [0.675, 0.695]
+  ============================================================
+
+  Per-seed results:
+  Seed       Final Win Rate        95% Wilson CI
+  ----------------------------------------------
+  42                  0.695 [0.628, 0.755]
+  123                 0.675 [0.607, 0.736]
+  777                 0.695 [0.628, 0.755]
+  ----------------------------------------------
+  Mean           :            0.688  (std=0.009)
+
+  Results saved to results/multi_seed_tictactoe.json
+  Saved: plots/tictactoe_multi_seed.png
+
+Multi-seed evaluation complete.

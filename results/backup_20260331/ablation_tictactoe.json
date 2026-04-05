@@ -1,0 +1,142 @@
+{
+  "Full": {
+    "checkpoints": [
+      200,
+      400
+    ],
+    "win_rates": [
+      0.0,
+      0.0
+    ],
+    "draw_rates": [
+      0.1,
+      0.55
+    ],
+    "loss_rates": [
+      0.9,
+      0.45
+    ],
+    "avg_losses": [
+      0.0,
+      0.019364873552159673
+    ],
+    "eval_wins": [
+      0,
+      0
+    ],
+    "final_win_rate": 0.0,
+    "training_time_s": 1.311659336090088
+  },
+  "No Double DQN": {
+    "checkpoints": [
+      200,
+      400
+    ],
+    "win_rates": [
+      0.0,
+      0.0
+    ],
+    "draw_rates": [
+      0.1,
+      0.6
+    ],
+    "loss_rates": [
+      0.9,
+      0.4
+    ],
+    "avg_losses": [
+      0.0,
+      0.023160957902584267
+    ],
+    "eval_wins": [
+      0,
+      0
+    ],
+    "final_win_rate": 0.0,
+    "training_time_s": 1.4340438842773438
+  },
+  "No Dueling": {
+    "checkpoints": [
+      200,
+      400
+    ],
+    "win_rates": [
+      0.0,
+      0.0
+    ],
+    "draw_rates": [
+      0.2,
+      0.4
+    ],
+    "loss_rates": [
+      0.8,
+      0.6
+    ],
+    "avg_losses": [
+      0.0,
+      0.027446339784682482
+    ],
+    "eval_wins": [
+      0,
+      0
+    ],
+    "final_win_rate": 0.0,
+    "training_time_s": 1.110337257385254
+  },
+  "No PER": {
+    "checkpoints": [
+      200,
+      400
+    ],
+    "win_rates": [
+      0.0,
+      0.0
+    ],
+    "draw_rates": [
+      0.1,
+      0.8
+    ],
+    "loss_rates": [
+      0.9,
+      0.2
+    ],
+    "avg_losses": [
+      0.0,
+      0.08046997621141631
+    ],
+    "eval_wins": [
+      0,
+      0
+    ],
+    "final_win_rate": 0.0,
+    "training_time_s": 1.3042771816253662
+  },
+  "No Soft Update": {
+    "checkpoints": [
+      200,
+      400
+    ],
+    "win_rates": [
+      0.0,
+      0.0
+    ],
+    "draw_rates": [
+      0.1,
+      0.55
+    ],
+    "loss_rates": [
+      0.9,
+      0.45
+    ],
+    "avg_losses": [
+      0.0,
+      0.019094865683509016
+    ],
+    "eval_wins": [
+      0,
+      0
+    ],
+    "final_win_rate": 0.0,
+    "training_time_s": 1.3183367252349854
+  }
+}

@@ -1,0 +1,65 @@
+
+============================================================
+  Game:           CONNECT4
+  Agent:          DQN
+  Train opponent: default
+  Eval opponent:  DefaultOpponent(win > block > random)
+  Episodes:       200,000
+  Curriculum:     Random -> default at ep 100000
+============================================================
+
+  Curriculum phase 1: RandomAgent for 100000 episodes
+
+  [ 10000/200000] win=0.080 draw=0.000 loss=0.920 | eps=0.0511 | 385s [phase1-random]
+  [ 20000/200000] win=0.020 draw=0.000 loss=0.980 | eps=0.0500 | 810s [phase1-random]
+  [ 30000/200000] win=0.040 draw=0.000 loss=0.960 | eps=0.0500 | 1217s [phase1-random]
+  [ 40000/200000] win=0.080 draw=0.000 loss=0.920 | eps=0.0500 | 1618s [phase1-random]
+  [ 50000/200000] win=0.060 draw=0.000 loss=0.940 | eps=0.0500 | 1997s [phase1-random]
+  [ 60000/200000] win=0.040 draw=0.000 loss=0.960 | eps=0.0500 | 2352s [phase1-random]
+  [ 70000/200000] win=0.120 draw=0.000 loss=0.880 | eps=0.0500 | 2687s [phase1-random]
+  [ 80000/200000] win=0.160 draw=0.000 loss=0.840 | eps=0.0500 | 3005s [phase1-random]
+  [ 90000/200000] win=0.200 draw=0.000 loss=0.800 | eps=0.0500 | 3333s [phase1-random]
+
+  [Curriculum] Ep 100000: switched to DefaultOpponent(win > block > random)
+
+  [100000/200000] win=0.100 draw=0.000 loss=0.900 | eps=0.0500 | 3674s [phase2-main]
+  [110000/200000] win=0.220 draw=0.000 loss=0.780 | eps=0.0500 | 4234s [phase2-main]
+  [120000/200000] win=0.300 draw=0.000 loss=0.700 | eps=0.0500 | 4797s [phase2-main]
+  [130000/200000] win=0.460 draw=0.000 loss=0.540 | eps=0.0500 | 5365s [phase2-main]
+  [140000/200000] win=0.400 draw=0.000 loss=0.600 | eps=0.0500 | 5942s [phase2-main]
+  [150000/200000] win=0.520 draw=0.020 loss=0.460 | eps=0.0500 | 6527s [phase2-main]
+  [160000/200000] win=0.540 draw=0.000 loss=0.460 | eps=0.0500 | 7121s [phase2-main]
+  [170000/200000] win=0.700 draw=0.020 loss=0.280 | eps=0.0500 | 7740s [phase2-main]
+  [180000/200000] win=0.680 draw=0.020 loss=0.300 | eps=0.0500 | 8143s [phase2-main]
+  [190000/200000] win=0.600 draw=0.020 loss=0.380 | eps=0.0500 | 8395s [phase2-main]
+  [200000/200000] win=0.820 draw=0.020 loss=0.160 | eps=0.0500 | 8649s [phase2-main]
+
+Model saved to: models/dqn_connect4.pt
+Training history saved to: results\dqn_connect4_history.json
+
+Training completed in 8649.0s  (144.2 min)
+Final win rate vs DefaultOpponent: 0.820
+00] win=0.135 draw=0.000 loss=0.865 | eps=0.0500 | 4063s [phase2-main]
+  [120000/200000] win=0.125 draw=0.000 loss=0.875 | eps=0.0500 | 4234s [phase2-main]
+  [125000/200000] win=0.160 draw=0.005 loss=0.835 | eps=0.0500 | 4403s [phase2-main]
+  [130000/200000] win=0.075 draw=0.000 loss=0.925 | eps=0.0500 | 4574s [phase2-main]
+  [135000/200000] win=0.100 draw=0.000 loss=0.900 | eps=0.0500 | 4746s [phase2-main]
+  [140000/200000] win=0.165 draw=0.000 loss=0.835 | eps=0.0500 | 4917s [phase2-main]
+  [145000/200000] win=0.080 draw=0.000 loss=0.920 | eps=0.0500 | 5082s [phase2-main]
+  [150000/200000] win=0.100 draw=0.000 loss=0.900 | eps=0.0500 | 5247s [phase2-main]
+  [155000/200000] win=0.175 draw=0.000 loss=0.825 | eps=0.0500 | 5421s [phase2-main]
+  [160000/200000] win=0.135 draw=0.000 loss=0.865 | eps=0.0500 | 5588s [phase2-main]
+  [165000/200000] win=0.210 draw=0.000 loss=0.790 | eps=0.0500 | 5759s [phase2-main]
+  [170000/200000] win=0.155 draw=0.000 loss=0.845 | eps=0.0500 | 5928s [phase2-main]
+  [175000/200000] win=0.170 draw=0.000 loss=0.830 | eps=0.0500 | 6102s [phase2-main]
+  [180000/200000] win=0.145 draw=0.000 loss=0.855 | eps=0.0500 | 6273s [phase2-main]
+  [185000/200000] win=0.130 draw=0.000 loss=0.870 | eps=0.0500 | 6444s [phase2-main]
+  [190000/200000] win=0.100 draw=0.010 loss=0.890 | eps=0.0500 | 6612s [phase2-main]
+  [195000/200000] win=0.135 draw=0.000 loss=0.865 | eps=0.0500 | 6787s [phase2-main]
+  [200000/200000] win=0.150 draw=0.000 loss=0.850 | eps=0.0500 | 6958s [phase2-main]
+
+Model saved to: models/dqn_connect4.pt
+Training history saved to: results\dqn_connect4_history.json
+
+Training completed in 6958.2s  (116.0 min)
+Final win rate vs DefaultOpponent: 0.150

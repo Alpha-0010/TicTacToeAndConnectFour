@@ -1,0 +1,13 @@
+
+============================================================
+  Game:           CONNECT4
+  Agent:          DQN (CNN)
+  Train opponent: random
+  Eval opponent:  DefaultOpponent(win > block > random)
+  Episodes:       200,000
+============================================================
+
+  [  5000/200000] win=0.180 draw=0.000 loss=0.820 | eps=0.2352 | 2060s  [ckpt saved]
+  [ 10000/200000] win=0.090 draw=0.000 loss=0.910 | eps=0.0564 | 3765s  [ckpt saved]
+  [ 15000/200000] win=0.145 draw=0.000 loss=0.855 | eps=0.0500 | 5147s  [ckpt saved]
+  [ 20000/200000] win=0.160 draw=0.005 loss=0.835 | eps=0.0500 | 6593s  [ckpt saved]

@@ -1,0 +1,31 @@
+
+============================================================
+  Game:           CONNECT4
+  Agent:          DQN (CNN)
+  Train opponent: default
+  Eval opponent:  DefaultOpponent(win > block > random)
+  Episodes:       50,000
+  Curriculum:     Random -> default at ep 25000
+============================================================
+
+  Curriculum phase 1: RandomAgent for 25000 episodes
+
+  [ 5000/50000] win=0.135 draw=0.000 loss=0.865 | eps=0.2496 | 216s [phase1-random]  [ckpt saved]
+  [10000/50000] win=0.160 draw=0.005 loss=0.835 | eps=0.0722 | 418s [phase1-random]  [ckpt saved]
+  [15000/50000] win=0.255 draw=0.000 loss=0.745 | eps=0.0500 | 601s [phase1-random]  [ckpt saved]
+  [20000/50000] win=0.180 draw=0.005 loss=0.815 | eps=0.0500 | 797s [phase1-random]  [ckpt saved]
+
+  [Curriculum] Ep 25000: switched to DefaultOpponent(win > block > random)
+
+  [25000/50000] win=0.140 draw=0.000 loss=0.860 | eps=0.0500 | 976s [phase2-main]  [ckpt saved]
+  [30000/50000] win=0.355 draw=0.000 loss=0.645 | eps=0.0500 | 1180s [phase2-main]  [ckpt saved]
+  [35000/50000] win=0.325 draw=0.000 loss=0.675 | eps=0.0500 | 1358s [phase2-main]  [ckpt saved]
+  [40000/50000] win=0.355 draw=0.000 loss=0.645 | eps=0.0500 | 1536s [phase2-main]  [ckpt saved]
+  [45000/50000] win=0.400 draw=0.000 loss=0.600 | eps=0.0500 | 1712s [phase2-main]  [ckpt saved]
+  [50000/50000] win=0.430 draw=0.000 loss=0.570 | eps=0.0500 | 1877s [phase2-main]  [ckpt saved]
+
+Model saved to: models/dqn_connect4.pt
+Training history saved to: results\dqn_connect4_history.json
+
+Training completed in 1877.5s  (31.3 min)
+Final win rate vs DefaultOpponent: 0.430

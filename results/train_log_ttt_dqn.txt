@@ -1,0 +1,25 @@
+
+============================================================
+  Game:           TICTACTOE
+  Agent:          DQN
+  Train opponent: default
+  Eval opponent:  DefaultOpponent(win > block > random)
+  Episodes:       50,000
+============================================================
+
+  [ 5000/50000] win=0.620 draw=0.345 loss=0.035 | eps=0.0500 | 181s
+  [10000/50000] win=0.680 draw=0.285 loss=0.035 | eps=0.0500 | 384s
+  [15000/50000] win=0.645 draw=0.305 loss=0.050 | eps=0.0500 | 591s
+  [20000/50000] win=0.695 draw=0.305 loss=0.000 | eps=0.0500 | 810s
+  [25000/50000] win=0.690 draw=0.270 loss=0.040 | eps=0.0500 | 1038s
+  [30000/50000] win=0.620 draw=0.345 loss=0.035 | eps=0.0500 | 1266s
+  [35000/50000] win=0.680 draw=0.310 loss=0.010 | eps=0.0500 | 1495s
+  [40000/50000] win=0.680 draw=0.270 loss=0.050 | eps=0.0500 | 1707s
+  [45000/50000] win=0.670 draw=0.290 loss=0.040 | eps=0.0500 | 1914s
+  [50000/50000] win=0.650 draw=0.315 loss=0.035 | eps=0.0500 | 2128s
+
+Model saved to: models/dqn_tictactoe.pt
+Training history saved to: results\dqn_tictactoe_history.json
+
+Training completed in 2128.1s  (35.5 min)
+Final win rate vs DefaultOpponent: 0.650
