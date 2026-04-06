@@ -1,8 +1,3 @@
-CS7IS2 Assignment 3 — TicTacToe & Connect4
-==========================================
-Minimax | Alpha-Beta | MCTS | Q-Learning | DQN (7 improvements)
-
-
 REQUIREMENTS
 ============
 Python 3.10+
@@ -10,7 +5,7 @@ Python 3.10+
     pip install -r requirements.txt
 
 Packages: numpy>=1.24, torch>=2.0, matplotlib>=3.7, tqdm>=4.65
-GPU (optional): CUDA-capable GPU gives ~4x speedup for DQN training.
+GPU (optional): CUDA-capable GPU for DQN training.
 
 
 QUICK START (FULL PIPELINE)
@@ -202,52 +197,9 @@ at each depth from the initial empty Connect4 board.
 GUI (Interactive Application)
 ==============================
 
-Launch the graphical interface:
+Launch the graphical interface: python gui.py
 
-    python gui.py
-
-The GUI opens as a standalone application window (1080x680, centred on screen).
-
-Layout
-------
-  Left sidebar   : all settings — game, agents, depth, AI delay, model path,
-                   New Game / Stop buttons, scoreboard
-  Centre canvas  : live game board (scales with window)
-  Right panel    : move log with scrollback
-
-Controls
---------
-  TicTacToe  : click any empty cell on your turn
-  Connect4   : click a column to drop your disc; a preview disc appears
-               above the column as you hover so you can see where it will land
-  F11        : toggle fullscreen
-  Escape     : exit fullscreen
-
-Agent options (per player)
---------------------------
-  Human          — you click to play
-  Minimax        — full-depth (TTT) or depth-limited (C4)
-  Minimax + AB   — alpha-beta pruning + IDDFS + transposition table
-  MCTS           — 1000 simulations (TTT) / 300 simulations (C4)
-  Q-Learning     — loads models/qlearning_<game>.pkl if present
-  DQN            — loads models/dqn_<game>.pt if present
-  DefaultOpponent — rule-based (win > block > random)
-  Random         — uniform random moves
-
-Settings
---------
-  Minimax Depth  : 0 = unlimited (only safe for TicTacToe); recommended 4–6 for C4
-  AI Move Delay  : seconds to wait before each AI move (0 = instant, 3 = slow)
-  RL Model Path  : override default model path for Q-Learning or DQN (browse button)
-
-Scoreboard persists across games in the same session. "Reset Scores" clears it.
-
-Note on Connect4 + MCTS: MCTS plays as Player 1 (Yellow). If the game ends
-while you (Red) have only placed 2–3 pieces, the AI won by connecting 4 yellow
-discs — the white dashed win line shows which 4 discs triggered the win.
-
-
-DEMO (Terminal / Command-line)
+DEMO (Terminal)
 ==============================
 
 # Play against Minimax+AB — TicTacToe, you are Player 1
@@ -275,35 +227,3 @@ Runs 261 automated checks across:
   - Agent correctness: Minimax never plays into immediate loss; MM vs MM+AB agree
     on all TTT positions; MCTS never loses vs random over 1000 games
   - Statistical utilities: Wilson CI at p=0/0.5/1, z-test, Elo convergence
-
-
-ALGORITHMS SUMMARY
-==================
-
-Algorithm        Game     Approach                          Inference
----------------------------------------------------------------------------
-Minimax          TTT      Full-depth recursive              <1 ms
-Minimax+AB       C4       IDDFS d=6, alpha-beta, TT         ~111 ms/move
-MCTS/UCT         TTT/C4   UCB1, 1000/300 simulations        ~80/220 ms/move
-Tabular Q-Learning TTT    Q-table, 5478 states              <1 ms
-DQN (CNN)        C4       Double+Dueling+PER+CNN, 50k eps   <1 ms
-
-DQN improvements:  Double DQN | Dueling Network | PER (SumTree) |
-                   Soft Polyak update (tau=0.005) | Huber loss |
-                   N-step returns | CNN backbone (Connect4)
-
-
-NOTES
-=====
-
-Connect4 full-depth Minimax is physically intractable: ~4.5 trillion nodes
-(Tromp 2008). IDDFS to depth=6 with alpha-beta achieves 131x speedup over
-plain minimax at that depth (0.111s vs 14.5s per move from initial position).
-
-All win-rate results include 95% Wilson score CIs (accurate near p=0/1,
-unlike Wald intervals). Statistical comparisons use two-proportion z-tests.
-Elo ratings are computed by iterative convergence over 100 round-robin passes.
-
-Potential-based reward shaping (Ng et al. 1999) is implemented but produces
-no significant improvement (z=-0.42, p=0.675 on Connect4) — consistent with
-the theoretical guarantee that shaping cannot change the optimal policy.
